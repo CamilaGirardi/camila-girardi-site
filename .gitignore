@@ -1,0 +1,11 @@
+# Dependências e saídas de teste
+node_modules/
+ferramentas/testes/saida/
+
+# Servidor (Apps Script) e dados: NUNCA no repositório público
+servidor/
+privado/
+.clasp.json
+.clasprc.json
+*.local.*
+.env

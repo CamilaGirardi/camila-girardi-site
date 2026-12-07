@@ -1,0 +1,72 @@
+/* Identidade visual — Camila Girardi Estética Avançada
+   Cores tiradas do logotipo (#A57865) e do receituário (#976759, #FBC97E).
+   Regra: --cobre e --dourado são SÓ decorativos. Texto e botões usam
+   --marrom ou --tinta (contraste ≥ 4,5:1 em todos os fundos claros). */
+
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fontes/cormorant-garamond-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fontes/cormorant-garamond-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fontes/cormorant-garamond-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: italic; font-weight: 500; font-display: swap; src: url("../fontes/cormorant-garamond-latin-500-italic.woff2") format("woff2"); }
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fontes/montserrat-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fontes/montserrat-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fontes/montserrat-latin-600-normal.woff2") format("woff2"); }
+
+:root {
+  /* Fundos */
+  --branco: #FFFFFF;
+  --creme: #F8F2EC;
+  --areia: #EFE4DA;
+
+  /* Marca (decorativo: linhas, monograma, títulos muito grandes) */
+  --cobre: #A57865;
+  --dourado: #FBC97E;
+
+  /* Texto e ações */
+  --cobre-escuro: #976759; /* faixa do receituário; ok p/ texto ≥ 18px */
+  --marrom: #7A4E3E;       /* botões, links, títulos */
+  --marrom-hover: #643E31;
+  --tinta: #3E2A22;        /* texto corrido */
+  --tinta-suave: #66534A;  /* texto secundário */
+
+  /* Estados */
+  --sucesso: #2F6B4F;
+  --alerta: #8A5A00;
+  --erro: #A1362B;
+
+  /* Tipografia */
+  --fonte-titulo: "Cormorant Garamond", "Times New Roman", serif;
+  --fonte-texto: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Forma */
+  --raio: 14px;
+  --raio-pill: 999px;
+  --sombra: 0 10px 30px -12px rgba(62, 42, 34, .25);
+}
+
+/* Estampa com o monograma + véu por cima para não atrapalhar a leitura */
+.estampa {
+  position: relative;
+  background-color: var(--creme);
+  background-image: url("../../marca/estampa.svg");
+  background-size: 180px;
+}
+.estampa::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(248, 242, 236, .88), rgba(248, 242, 236, .94));
+  pointer-events: none;
+}
+.estampa > * { position: relative; }
+
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5em;
+  min-height: 48px; padding: .8em 1.6em;
+  border-radius: var(--raio-pill); border: 1.5px solid var(--marrom);
+  background: var(--marrom); color: var(--branco);
+  font: 600 .95rem/1 var(--fonte-texto); letter-spacing: .04em; text-decoration: none;
+  cursor: pointer; transition: background .2s, color .2s;
+}
+.botao:hover { background: var(--marrom-hover); border-color: var(--marrom-hover); }
+.botao--contorno { background: transparent; color: var(--marrom); }
+.botao--contorno:hover { background: var(--marrom); color: var(--branco); }
+.botao:focus-visible { outline: 3px solid var(--dourado); outline-offset: 3px; }

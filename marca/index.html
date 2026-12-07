@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Identidade visual — Camila Girardi Estética Avançada</title>
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/css/marca.css?v=0.1">
+<style>
+  @font-face { font-family: "Italiana"; font-weight: 400; font-display: swap; src: url("../assets/fontes/italiana-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Marcellus"; font-weight: 400; font-display: swap; src: url("../assets/fontes/marcellus-latin-400-normal.woff2") format("woff2"); }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--branco); color: var(--tinta); font: 400 16px/1.65 var(--fonte-texto); overflow-x: hidden; }
+  img, svg { max-width: 100%; height: auto; display: block; }
+  .faixa { height: 10px; background: var(--cobre-escuro); border-bottom: 3px solid var(--dourado); }
+  .wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+  header.topo { padding: 28px 0; text-align: center; }
+  header.topo img { width: min(420px, 80%); margin-inline: auto; }
+  h1, h2, h3 { font-family: var(--fonte-titulo); color: var(--marrom); font-weight: 500; line-height: 1.15; margin: 0 0 .4em; }
+  h1 { font-size: clamp(2rem, 5vw, 3.2rem); }
+  h2 { font-size: clamp(1.7rem, 4vw, 2.4rem); }
+  h3 { font-size: 1.4rem; }
+  .eyebrow { font: 600 .75rem/1.4 var(--fonte-texto); letter-spacing: .24em; text-transform: uppercase; color: var(--tinta-suave); margin: 0 0 .8em; }
+  section { padding: clamp(40px, 7vw, 80px) 0; }
+  section + section { border-top: 1px solid var(--areia); }
+  .grade { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+  .cartao { border: 1px solid var(--areia); border-radius: var(--raio); padding: 24px; background: var(--branco); }
+  .cartao.escuro { background: var(--marrom); border-color: var(--marrom); }
+  .cartao.creme { background: var(--creme); }
+  .cartao .rotulo { font-size: .8rem; color: var(--tinta-suave); margin-top: 14px; }
+  .cartao.escuro .rotulo { color: var(--branco); }
+  .logo-caixa { display: grid; place-items: center; min-height: 200px; }
+  .logo-caixa img { max-height: 170px; width: auto; }
+  .grade.cores { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 14px; }
+  .cor { border-radius: var(--raio); overflow: hidden; border: 1px solid var(--areia); }
+  .cor .amostra { height: 96px; display: flex; align-items: flex-end; padding: 10px 12px; font-weight: 600; font-size: .9rem; }
+  .cor .info { padding: 12px; font-size: .85rem; }
+  .cor .info b { display: block; font-size: .95rem; }
+  .cor .info code { font-size: .85rem; color: var(--tinta); }
+  .uso { display: inline-block; margin-top: 6px; font-size: .75rem; font-weight: 600; padding: 2px 8px; border-radius: var(--raio-pill); }
+  .uso.ok { background: #E3F0E8; color: var(--sucesso); }
+  .uso.deco { background: #FBEFD9; color: var(--alerta); }
+  .fontes .opcao { border: 1px solid var(--areia); border-radius: var(--raio); padding: 24px; }
+  .fontes .opcao.escolhida { border: 2px solid var(--marrom); }
+  .fontes .t { font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.1; color: var(--marrom); margin: 6px 0 10px; }
+  .fontes .selo { font-size: .72rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--sucesso); }
+  .hero { display: grid; gap: 32px; align-items: center; grid-template-columns: 1.1fr .9fr; padding: clamp(28px, 5vw, 56px); border-radius: 22px; }
+  .hero p.lead { font-size: 1.05rem; color: var(--tinta); max-width: 46ch; }
+  .hero .acoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+  .hero .foto { aspect-ratio: 4 / 5; border-radius: 200px 200px 22px 22px; background: var(--areia); display: grid; place-items: center; text-align: center; color: var(--tinta-suave); font-size: .9rem; padding: 20px; border: 1px dashed var(--cobre); }
+  .selos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .selos span { font-size: .8rem; font-weight: 500; padding: 6px 12px; border-radius: var(--raio-pill); background: var(--branco); border: 1px solid var(--areia); color: var(--tinta); }
+  .icones { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; }
+  .icones figure { margin: 0; text-align: center; font-size: .8rem; color: var(--tinta-suave); }
+  .icones img { margin: 0 auto 8px; image-rendering: auto; }
+  .doc { max-width: 620px; margin-inline: auto; background: #fff; border: 1px solid var(--areia); box-shadow: var(--sombra); aspect-ratio: 210 / 297; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+  .doc .corpo { flex: 1; padding: 6% 9%; position: relative; font-size: .85rem; }
+  .doc .corpo .marca-agua { position: absolute; inset: 18% 15% auto; opacity: .05; }
+  .doc .linhas span { display: block; height: 10px; background: var(--areia); border-radius: 4px; margin: 12px 0; }
+  footer { padding: 30px 0 50px; text-align: center; font-size: .85rem; color: var(--tinta-suave); }
+  @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } .hero .foto { max-width: 320px; } }
+</style>
+</head>
+<body>
+<div class="faixa" role="presentation"></div>
+<header class="topo"><img src="logo-horizontal-cobre.svg" alt="Camila Girardi Estética Avançada"></header>
+
+<main>
+  <section class="wrap" aria-labelledby="t-logos">
+    <p class="eyebrow">Etapa 2 · Identidade visual · para aprovação</p>
+    <h1 id="t-logos">Logotipo em vetor</h1>
+    <p>Vetorizado a partir do arquivo enviado. Fica nítido em qualquer tamanho, do favicon à fachada.</p>
+    <div class="grade">
+      <div class="cartao logo-caixa"><img src="logo-vertical-cobre.svg" alt="Logo vertical na cor cobre"><span class="rotulo">Vertical · cobre</span></div>
+      <div class="cartao creme logo-caixa"><img src="monograma-escuro.svg" alt="Monograma na cor marrom"><span class="rotulo">Monograma · marrom</span></div>
+      <div class="cartao escuro logo-caixa"><img src="logo-vertical-branco.svg" alt="Logo vertical em branco"><span class="rotulo">Vertical · branco sobre marrom</span></div>
+    </div>
+    <div class="cartao" style="margin-top:20px"><img src="logo-horizontal-escuro.svg" alt="Logo horizontal na cor marrom" style="width:min(640px,100%);margin-inline:auto"><p class="rotulo" style="text-align:center">Horizontal · usado no topo do site e nos documentos</p></div>
+  </section>
+
+  <section class="wrap" aria-labelledby="t-cores">
+    <h2 id="t-cores">Paleta</h2>
+    <p>As duas primeiras cores vêm do logotipo e do receituário e ficam só na decoração. Textos e botões usam os tons escuros da mesma família, com contraste acima de 4,5:1.</p>
+    <div class="grade cores">
+      <div class="cor"><div class="amostra" style="background:var(--cobre)"></div><div class="info"><b>Cobre</b><code>#A57865</code> · cor do logo<br><span class="uso deco">só decorativo · 3,8:1</span></div></div>
+      <div class="cor"><div class="amostra" style="background:var(--dourado)"></div><div class="info"><b>Dourado</b><code>#FBC97E</code> · linha do receituário<br><span class="uso deco">só decorativo</span></div></div>
+      <div class="cor"><div class="amostra" style="background:var(--cobre-escuro);color:#fff">Aa</div><div class="info"><b>Cobre escuro</b><code>#976759</code> · faixa do receituário<br><span class="uso ok">texto grande · 4,8:1</span></div></div>
+      <div class="cor"><div class="amostra" style="background:var(--marrom);color:#fff">Aa</div><div class="info"><b>Marrom</b><code>#7A4E3E</code> · botões, links, títulos<br><span class="uso ok">texto · 7,0:1</span></div></div>
+      <div class="cor"><div class="amostra" style="background:var(--tinta);color:#fff">Aa</div><div class="info"><b>Tinta</b><code>#3E2A22</code> · texto corrido<br><span class="uso ok">texto · 13,5:1</span></div></div>
+      <div class="cor"><div class="amostra" style="background:var(--creme)"></div><div class="info"><b>Creme</b><code>#F8F2EC</code> · fundo de seções</div></div>
+      <div class="cor"><div class="amostra" style="background:var(--areia)"></div><div class="info"><b>Areia</b><code>#EFE4DA</code> · linhas, cartões</div></div>
+    </div>
+  </section>
+
+  <section class="wrap fontes" aria-labelledby="t-fontes">
+    <h2 id="t-fontes">Fontes</h2>
+    <p>O texto usa <b>Montserrat</b>, a mesma fonte do rodapé do receituário. Para os títulos há três opções de serifada próximas ao logotipo:</p>
+    <div class="grade">
+      <div class="opcao escolhida"><span class="selo">Recomendada · A</span><p class="t" style="font-family:'Cormorant Garamond';font-weight:500">Cuidado com leveza</p><p style="margin:0;font-size:.9rem">Cormorant Garamond: elegante e muito legível também em subtítulos.</p></div>
+      <div class="opcao"><span class="selo" style="color:var(--tinta-suave)">Opção B</span><p class="t" style="font-family:'Italiana'">Cuidado com leveza</p><p style="margin:0;font-size:.9rem">Italiana: mais fina, próxima do logo; só para títulos grandes.</p></div>
+      <div class="opcao"><span class="selo" style="color:var(--tinta-suave)">Opção C</span><p class="t" style="font-family:'Marcellus'">Cuidado com leveza</p><p style="margin:0;font-size:.9rem">Marcellus: letras clássicas, mais firme e marcada.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-aplicacao">
+    <div class="wrap">
+      <h2 id="t-aplicacao">Aplicação: começo da página inicial</h2>
+      <p>Prévia com a estampa do monograma e o véu por cima. A foto e os textos finais entram na Etapa 3.</p>
+      <div class="hero estampa">
+        <div>
+          <p class="eyebrow">Estética avançada · Cascavel – PR</p>
+          <h1 style="font-size:clamp(2.2rem,5.5vw,3.6rem)">Cuidado com leveza, segurança e respeito à individualidade.</h1>
+          <p class="lead">Avaliação individual com enfermeira esteta, para entender a sua pele e indicar o cuidado certo para você.</p>
+          <div class="acoes"><a class="botao" href="#t-aplicacao">Agendar avaliação</a><a class="botao botao--contorno" href="#t-aplicacao">Conheça a Camila</a></div>
+          <div class="selos"><span>COREN-PR 499884</span><span>Cascavel – PR</span><span>Somente com hora marcada</span></div>
+        </div>
+        <div class="foto">[Foto da Camila: enviar arquivo original]</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" aria-labelledby="t-icones">
+    <h2 id="t-icones">Ícones e compartilhamento</h2>
+    <div class="icones">
+      <figure><img src="../assets/img/favicon-16.png" width="16" height="16" alt="Favicon 16 pixels">16</figure>
+      <figure><img src="../assets/img/favicon-32.png" width="32" height="32" alt="Favicon 32 pixels">32</figure>
+      <figure><img src="../assets/img/favicon-48.png" width="48" height="48" alt="Favicon 48 pixels">48</figure>
+      <figure><img src="../apple-touch-icon.png" width="90" height="90" alt="Ícone do iPhone" style="border-radius:20px">iPhone 180</figure>
+      <figure><img src="../icon-192.png" width="96" height="96" alt="Ícone Android" style="border-radius:50%">Android 192/512</figure>
+    </div>
+    <h3 style="margin-top:36px">Prévia ao compartilhar no WhatsApp e nas redes (1200×630)</h3>
+    <img src="../assets/img/og-image.jpg" width="1200" height="630" alt="Imagem de compartilhamento com o logotipo e a frase da marca" style="border-radius:var(--raio);border:1px solid var(--areia)">
+  </section>
+
+  <section class="wrap" aria-labelledby="t-docs">
+    <h2 id="t-docs">Documentos (termos, recibos, anamnese)</h2>
+    <p>Segue o modelo do receituário: logo no alto, monograma bem claro ao fundo e rodapé com os contatos.</p>
+    <div class="doc">
+      <img src="../assets/img/cabecalho-documento.png" alt="Cabeçalho dos documentos com o logotipo">
+      <div class="corpo">
+        <img class="marca-agua" src="monograma-cobre.svg" alt="">
+        <h3 style="text-align:center">Termo de consentimento</h3>
+        <div class="linhas"><span></span><span style="width:92%"></span><span style="width:96%"></span><span style="width:70%"></span><span></span><span style="width:88%"></span></div>
+      </div>
+      <img src="../assets/img/rodape-documento.png" alt="Rodapé com WhatsApp, Instagram e endereço">
+    </div>
+  </section>
+</main>
+<footer class="wrap">Página interna de aprovação: não aparece no Google.</footer>
+</body>
+</html>

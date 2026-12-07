@@ -1,0 +1,12 @@
+{
+  "name": "camila-girardi-site",
+  "private": true,
+  "description": "Site e painel da Camila Girardi Estética Avançada",
+  "scripts": {
+    "test": "node ferramentas/testes/run.js",
+    "marca": "python3 -I ferramentas/marca/vetorizar.py && node ferramentas/marca/gerar-imagens.js"
+  },
+  "devDependencies": {
+    "axe-core": "^4.10.0"
+  }
+}
