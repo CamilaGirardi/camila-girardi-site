@@ -75,9 +75,15 @@
   }
   window.CGSite = { moeda: moeda, aplicarPrecos: aplicarPrecos };
   if (CG.precos && Object.keys(CG.precos).length) aplicarPrecos(CG.precos);
-  if (CG.api && document.querySelector('[data-preco]')) {
+  // preços e sinais: páginas que mostram preço, o agendamento (sinal) e o vale-presente
+  if (CG.api && document.querySelector('[data-preco], [data-agendar], [data-vale]')) {
     fetch(CG.api + (CG.api.indexOf('?') >= 0 ? '&' : '?') + 'acao=precos').then(function (r) { return r.json(); })
-      .then(function (j) { if (j && j.ok && j.precos) { CG.precos = j.precos; aplicarPrecos(j.precos); } }).catch(function () {});
+      .then(function (j) {
+        if (!j || !j.ok) return;
+        CG.precos = j.precos || {}; CG.sinal = j.sinal || {};
+        aplicarPrecos(CG.precos);
+        document.dispatchEvent(new CustomEvent('cg-precos'));
+      }).catch(function () {});
   }
 
   var ano = document.querySelector('[data-ano]');

@@ -3,5 +3,6 @@ Allow: /
 Disallow: /gestao/
 Disallow: /pre-anamnese/
 Disallow: /pesquisa/
+Disallow: /acao/
 
 Sitemap: https://camilagirardi.com.br/sitemap.xml

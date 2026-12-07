@@ -50,7 +50,8 @@
     });
   }
   function atualizarSinal(p) {
-    var s = CG.sinal && CG.sinal[p.slug];
+    if (!p) { sinal.hidden = true; return; }
+    var s = CG.sinal && (CG.sinal[p.id] || CG.sinal[p.slug]);
     if (s) { sinal.hidden = false; sinal.textContent = 'Para garantir o horário, há um sinal de ' + window.CGSite.moeda(s) + ' via Pix, descontado do valor do atendimento. O código Pix aparece depois do pedido e chega por e-mail.'; }
     else sinal.hidden = true;
   }
@@ -61,6 +62,7 @@
     estado.hora = b.getAttribute('data-hora'); desenharHoras(); mostrarErro('');
   });
   sel.addEventListener('change', function () { ok.hidden = true; carregar(estado.dia, null); });
+  document.addEventListener('cg-precos', function () { atualizarSinal(proc()); });
 
   // Lista de espera: usa os dados preenchidos abaixo
   form.querySelector('[data-lista-espera]').addEventListener('click', function () {
@@ -92,10 +94,10 @@
       botao.disabled = false; botao.textContent = 'Enviar pedido';
       var resumo = p.nome + ' · ' + H.rotuloDia(estado.dia, true) + ' às ' + estado.hora;
       if (r.ok) {
-        ok.hidden = false;
-        ok.innerHTML = '<strong>Pedido recebido!</strong> ' + resumo + '. Enviamos um e-mail para ' + window.CGEsc(d.email) + '. A confirmação chega assim que a Camila aprovar.' + (r.pix ? '<div class="pix" data-pix-sinal style="margin-top:14px"></div>' : '');
-        if (r.pix && window.CGPixMostrar) window.CGPixMostrar(ok.querySelector('[data-pix-sinal]'), r.pix);
         form.querySelectorAll('input:not([type=checkbox]), textarea').forEach(function (el) { if (el.name !== 'empresa') el.value = ''; });
+        ok.hidden = false;
+        ok.innerHTML = '<strong>Pedido recebido!</strong> ' + resumo + '. Enviamos um e-mail para ' + window.CGEsc(d.email) + (r.pix ? '. Pague o sinal abaixo até o prazo do e-mail: a confirmação chega assim que a Camila conferir o Pix.' : '. A confirmação chega assim que a Camila aprovar.') + (r.pix ? '<div class="pix" data-pix-sinal style="margin-top:14px"></div>' : '');
+        if (r.pix && window.CGPixMostrar) window.CGPixMostrar(ok.querySelector('[data-pix-sinal]'), r.pix);
         H.limparCache(); carregar(estado.dia, null);
       } else if (r.semServidor) {
         var texto = 'Olá, Camila! Gostaria de agendar:\n• ' + p.nome + '\n• ' + H.rotuloDia(estado.dia, true) + ' às ' + estado.hora + '\nNome: ' + d.nome + '\nWhatsApp: ' + d.telefone + '\nE-mail: ' + d.email + (d.indicacao ? '\nIndicação: ' + d.indicacao : '') + (d.observacao ? '\nObs.: ' + d.observacao : '');

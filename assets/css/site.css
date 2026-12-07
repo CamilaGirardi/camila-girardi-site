@@ -269,3 +269,8 @@ input:focus, select:focus, textarea:focus { outline: 3px solid var(--dourado); o
 
 .mt-0 { margin-top: 0; }
 .centro { text-align: center; }
+
+/* Página dos botões dos e-mails */
+.acao-cartao { background: #fff; border: 1px solid var(--areia); border-radius: 18px; padding: clamp(20px, 4vw, 32px); }
+.acao-cartao h2 { margin-top: 0; }
+.acao-cartao .botao { margin-top: 8px; }

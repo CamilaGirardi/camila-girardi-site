@@ -6,7 +6,7 @@ const path = require('path');
 const D = require('./dados');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
-const VERSAO = '1.1';
+const VERSAO = '1.2';
 const { clinica: C } = D;
 const v = (s) => `${s}?v=${VERSAO}`;
 
@@ -461,7 +461,7 @@ function agendarPagina() {
   <div class="caixa caixa--ok" data-ok role="status" hidden></div>
 </form>
 </div></div>`;
-  layout({ caminho: 'agendar/', titulo: 'Agendar', descricao: `Agende sua avaliação ou procedimento com ${C.profissional} em Cascavel – PR. Escolha o dia e o horário livre.`, corpo, migalhas: [['Agendar', 'agendar/']], scripts: ['assets/js/horarios.js', 'assets/js/agendar.js'], prioridade: '0.9' });
+  layout({ caminho: 'agendar/', titulo: 'Agendar', descricao: `Agende sua avaliação ou procedimento com ${C.profissional} em Cascavel – PR. Escolha o dia e o horário livre.`, corpo, migalhas: [['Agendar', 'agendar/']], scripts: ['assets/vendor/qrcode.js', 'assets/js/pix.js', 'assets/js/horarios.js', 'assets/js/agendar.js'], prioridade: '0.9' });
   const pg = paginas[paginas.length - 1];
   pg.html = comCabecalho(pg.html, cab('Somente com hora marcada', 'Agendar', 'O pedido entra como pendente e a Camila confirma por e-mail.'));
 }
@@ -725,6 +725,25 @@ function pesquisa() {
   pg.html = comCabecalho(pg.html, cab('Sua opinião', 'Como foi o seu atendimento?', 'Leva menos de um minuto.'));
 }
 
+// Página dos botões dos e-mails: mostra o que vai acontecer e só age depois do clique
+// (evita que o antivírus do e-mail, ao abrir o link, confirme ou cancele algo sozinho).
+function acaoPagina() {
+  const corpo = `<div class="secao"><div class="estreito">
+<div class="caixa caixa--info" data-acao-status role="status">Conferindo o link…</div>
+<div class="acao-cartao" data-acao hidden>
+  <h2 data-acao-titulo></h2>
+  <p class="lead" data-acao-texto></p>
+  <button class="botao" type="button" data-acao-botao></button>
+</div>
+<div class="caixa caixa--ok" data-acao-ok role="status" hidden></div>
+<div class="caixa caixa--erro" data-acao-erro role="alert" hidden></div>
+<p class="pequeno suave" style="margin-top:24px">Dúvidas? <a href="https://wa.me/${C.whatsapp}" target="_blank" rel="noopener">Fale com a Camila no WhatsApp</a>.</p>
+</div></div>`;
+  layout({ caminho: 'acao/', titulo: 'Confirmar', descricao: 'Confirmação de agendamento, presença ou pagamento pelo link do e-mail.', corpo, noindex: true, sitemap: false, migalhas: [['Confirmar', 'acao/']], scripts: ['assets/js/acao.js'] });
+  const pg = paginas[paginas.length - 1];
+  pg.html = comCabecalho(pg.html, cab('Agendamento', 'Só falta um toque', 'Confira abaixo e toque no botão para concluir.'));
+}
+
 // ---------------------------------------------------------------- 404
 function pagina404() {
   layout({
@@ -762,7 +781,7 @@ function extras() {
   const hoje = '2026-12-07';
   const urls = paginas.filter((p) => p.sitemap).map((p) => `  <url><loc>${C.site}/${p.caminho}</loc><lastmod>${hoje}</lastmod><priority>${p.prioridade}</priority></url>`).join('\n');
   fs.writeFileSync(path.join(RAIZ, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
-  fs.writeFileSync(path.join(RAIZ, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /gestao/\nDisallow: /pre-anamnese/\nDisallow: /pesquisa/\n\nSitemap: ${C.site}/sitemap.xml\n`);
+  fs.writeFileSync(path.join(RAIZ, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /gestao/\nDisallow: /pre-anamnese/\nDisallow: /pesquisa/\nDisallow: /acao/\n\nSitemap: ${C.site}/sitemap.xml\n`);
   fs.writeFileSync(path.join(RAIZ, 'site.webmanifest'), JSON.stringify({
     name: C.nome, short_name: 'Camila Girardi', lang: 'pt-BR', start_url: './', scope: './', display: 'standalone',
     background_color: '#F8F2EC', theme_color: '#7A4E3E',
@@ -792,6 +811,7 @@ politicaFaltas();
 meusDados();
 preAnamnese();
 pesquisa();
+acaoPagina();
 pagina404();
 configJS();
 

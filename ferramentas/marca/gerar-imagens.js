@@ -98,6 +98,14 @@ fs.writeFileSync(path.join(RAIZ, 'favicon.svg'), iconeSVG(64, 0.72, 14) + '\n');
   <div class="r"><div class="o"></div><div class="f"><span>(45) 99999-1249</span><span>@enfcamilagirardi</span><span>R. do Comércio, 713 · Cascavel – PR</span></div></div>`;
   await renderizar(rod, 1240, 110, path.join(IMG, 'rodape-documento.png'));
 
+  // 6) Logo dos e-mails (fundo creme, 2x para telas nítidas; o e-mail mostra com 220 px)
+  {
+    const p = await navegador.newPage({ viewport: { width: 440, height: 300 }, deviceScaleFactor: 1 });
+    await p.setContent(`<style>html,body{margin:0;background:${C.creme}}div{width:440px;padding:0;line-height:0}svg{width:100%;height:auto;display:block}</style><div>${logoH}</div>`);
+    await (await p.$('div')).screenshot({ path: path.join(IMG, 'email-logo.png') });
+    await p.close();
+  }
+
   await navegador.close();
   // WebP do og para uso interno (o og:image fica em JPG para compatibilidade com WhatsApp/Facebook)
   console.log('Imagens geradas.');

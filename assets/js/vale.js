@@ -54,11 +54,17 @@
     if (estado.tipo === 'valor' && (!estado.valor || estado.valor < 50)) { erro.textContent = 'Escolha um valor (mínimo R$ 50).'; erro.hidden = false; return; }
     var m = window.CGValidar(form); if (m) { erro.textContent = m; erro.hidden = false; return; }
     if (d.empresa) { pixEl.hidden = false; pixEl.textContent = 'Pedido recebido.'; return; }
-    var valor = estado.tipo === 'valor' ? estado.valor : (CG.precos && CG.precos[d.procedimento]) || null;
+    var precoProc = CG.precos && CG.precos[d.procedimento];
+    var valor = estado.tipo === 'valor' ? estado.valor : (typeof precoProc === 'number' ? precoProc : null);
     var txid = window.CGPix.txidNovo('VP');
     var pedido = { acao: 'vale', tipo: estado.tipo, valor: valor, procedimento: d.procedimento || '', de: d.de, emailDe: d.emailDe, para: d.para, emailPara: d.emailPara, mensagem: d.mensagem, txid: txid };
     window.CGEnviar(pedido).then(function (r) {
       if (r.ok && r.pix) { window.CGPix.mostrar(pixEl, r.pix); return; }
+      if (r.ok && r.codigo) {
+        pixEl.hidden = false;
+        pixEl.innerHTML = '<p style="margin:0"><strong>Pedido recebido!</strong> Código do pedido: ' + window.CGEsc(r.codigo) + '. A Camila confirma o valor e combina o pagamento pelo e-mail ' + window.CGEsc(d.emailDe) + '. Depois do pagamento, o vale chega por e-mail para ' + window.CGEsc(d.para) + '.</p>';
+        return;
+      }
       if ((r.ok || r.semServidor) && CG.pix.chave && valor) {
         window.CGPix.mostrar(pixEl, { chave: CG.pix.chave, nome: CG.pix.nome, cidade: CG.pix.cidade, valor: valor, txid: txid, descricao: 'Vale-presente' });
         return;
