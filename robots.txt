@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /gestao/
+Disallow: /pre-anamnese/
+Disallow: /pesquisa/
+
+Sitemap: https://camilagirardi.com.br/sitemap.xml

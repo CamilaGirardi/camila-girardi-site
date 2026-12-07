@@ -64,7 +64,7 @@
   border-radius: var(--raio-pill); border: 1.5px solid var(--marrom);
   background: var(--marrom); color: var(--branco);
   font: 600 .95rem/1 var(--fonte-texto); letter-spacing: .04em; text-decoration: none;
-  cursor: pointer; transition: background .2s, color .2s;
+  cursor: pointer; transition: background .2s, color .2s; text-align: center;
 }
 .botao:hover { background: var(--marrom-hover); border-color: var(--marrom-hover); }
 .botao--contorno { background: transparent; color: var(--marrom); }
