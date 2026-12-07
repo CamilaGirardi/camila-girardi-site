@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#3E2A22">
+<title>Entrar · Gestão · Camila Girardi</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/marca.css?v=1.4">
+<link rel="stylesheet" href="painel.css?v=1.4">
+</head>
+<body>
+<main class="entrada-pagina">
+  <div class="entrada-caixa">
+    <img class="logo" src="../marca/logo-horizontal-cobre.svg" alt="Camila Girardi Estética Avançada" width="220" height="42">
+    <h1>Painel de gestão</h1>
+    <div class="aviso-info" data-msg role="status" hidden></div>
+    <div class="erro-form" data-erro role="alert" hidden></div>
+
+    <form data-etapa="senha" novalidate>
+      <label class="campo"><span>E-mail</span><input name="email" type="email" autocomplete="username" required maxlength="120"></label>
+      <label class="campo"><span>Senha</span><input name="senha" type="password" autocomplete="current-password" required maxlength="200"></label>
+      <button class="bt" type="submit">Entrar</button>
+      <button class="bt bt--link" type="button" data-ir="link">Primeiro acesso / esqueci a senha</button>
+    </form>
+
+    <form data-etapa="codigo" novalidate hidden>
+      <p style="margin:0">Enviamos um código de 6 números para o seu e-mail. Ele vale por 10 minutos.</p>
+      <label class="campo"><span>Código</span><input class="codigo-input" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label>
+      <label class="marcar"><input type="checkbox" name="lembrar"><span>Lembrar este aparelho por 30 dias (não pedir o código de novo). Só marque no seu celular ou computador.</span></label>
+      <button class="bt" type="submit">Confirmar</button>
+      <button class="bt bt--link" type="button" data-ir="senha">Voltar</button>
+    </form>
+
+    <form data-etapa="link" novalidate hidden>
+      <p style="margin:0">Informe o seu e-mail. Se ele tiver acesso ao painel, chega um link para criar ou trocar a senha (vale 1 hora).</p>
+      <label class="campo"><span>E-mail</span><input name="email" type="email" autocomplete="username" required maxlength="120"></label>
+      <button class="bt" type="submit">Enviar link</button>
+      <button class="bt bt--link" type="button" data-ir="senha">Voltar</button>
+    </form>
+
+    <form data-etapa="nova" novalidate hidden>
+      <p style="margin:0">Crie a sua senha: pelo menos 10 caracteres, com letras e números.</p>
+      <label class="campo"><span>Nova senha</span><input name="senha" type="password" autocomplete="new-password" required minlength="10" maxlength="200"></label>
+      <label class="campo"><span>Repita a senha</span><input name="senha2" type="password" autocomplete="new-password" required maxlength="200"></label>
+      <button class="bt" type="submit">Salvar senha</button>
+    </form>
+    <p class="versao">V1.4 · <a href="../">voltar ao site</a></p>
+  </div>
+</main>
+<script src="../assets/js/config.js?v=1.4"></script>
+<script src="js/entrar.js?v=1.4"></script>
+</body>
+</html>

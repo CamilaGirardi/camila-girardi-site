@@ -205,6 +205,7 @@ module.exports = function simulador(pasta, opts) {
     computeHmacSha256Signature: (v, k) => signed(crypto.createHmac('sha256', Array.isArray(k) ? unsigned(k) : String(k)).update(Array.isArray(v) ? unsigned(v) : String(v)).digest()),
     base64Encode: v => (Array.isArray(v) ? unsigned(v) : Buffer.from(String(v), 'utf8')).toString('base64'),
     base64Decode: s => signed(Buffer.from(String(s), 'base64')),
+    base64DecodeWebSafe: s => signed(Buffer.from(String(s), 'base64url')),
     base64EncodeWebSafe: v => (Array.isArray(v) ? unsigned(v) : Buffer.from(String(v), 'utf8')).toString('base64url'),
     newBlob: (d, t, n) => drive.blob(d, t, n), sleep() {},
   };

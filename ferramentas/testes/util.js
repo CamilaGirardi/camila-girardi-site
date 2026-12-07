@@ -29,7 +29,8 @@ function servidorEstatico() {
 }
 
 async function semRolagemLateral(pagina) {
-  return pagina.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  // clientWidth = largura da tela; no celular innerWidth cresce junto com o conteúdo e esconderia o problema
+  return pagina.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 }
 
 async function axe(pagina) {

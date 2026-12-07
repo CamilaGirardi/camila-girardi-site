@@ -1,0 +1,240 @@
+// Agenda: mês, semana e dia; pedidos do site; lembretes de amanhã; novo agendamento.
+(function () {
+  'use strict';
+  var P = window.CGP, esc = P.esc;
+  var OCUPA = ['Pendente', 'Aguardando sinal', 'Confirmado', 'Realizado', 'Faltou'];
+  var SELO = { Pendente: 'amarelo', 'Aguardando sinal': 'amarelo', Confirmado: 'verde', Realizado: 'cinza', Faltou: 'vermelho', Cancelado: 'cinza', Recusado: 'cinza', Expirado: 'cinza' };
+
+  // ------------------------------------------------------------ ajudas usadas por outros módulos
+  P.selo = function (st) { return '<span class="selo selo--' + (SELO[st] || 'cinza') + '">' + esc(st || '—') + '</span>'; };
+  P.agendamentos = function (filtro) {
+    return P.lista('agendamentos').filter(filtro || function () { return true; })
+      .sort(function (a, b) { return (a.data + a.hora).localeCompare(b.data + b.hora); });
+  };
+  P.ocupa = function (a) { return OCUPA.indexOf(a.status) >= 0; };
+  P.pedidosAbertos = function () { var h = P.hoje(); return P.agendamentos(function (a) { return (a.status === 'Pendente' || a.status === 'Aguardando sinal') && a.data >= h; }); };
+  P.procedimentos = function () {
+    var c = P.catalogo().procedimentos || [];
+    if (c.length) return c.filter(function (p) { return String(p.ativo) !== 'Não'; });
+    return ((window.CG || {}).procedimentos || []).map(function (p) { return { id: p.id, nome: p.nome, min: p.min }; });
+  };
+  P.textoLembrete = function (a) {
+    var d = P.dataDe(a.data);
+    return 'Olá, ' + P.primeiroNome(a.nome) + '! Passando para lembrar do seu horário de ' + a.procedimento + ' ' +
+      (a.data === P.somarDias(P.hoje(), 1) ? 'amanhã' : 'na ' + P.SEMANA_LONGA[d.getDay()] + ', ' + P.brCurta(a.data)) + ', às ' + a.hora +
+      ', na Camila Girardi Estética Avançada (R. do Comércio, 713 — Maria Luíza, Cascavel). Posso confirmar a sua presença?';
+  };
+  function precisaRede() { if (navigator.onLine) return false; P.aviso('Esta ação precisa de internet: ela avisa a cliente por e-mail.', { erro: true }); return true; }
+  var ERROS = { usado: 'Este agendamento já mudou de situação. Atualize a agenda.', invalido: 'Agendamento não encontrado no servidor (ainda sincronizando?).', ocupado: 'O servidor está ocupado. Tente de novo em alguns segundos.', rede: 'Sem conexão com o servidor.', conflito: 'Já existe atendimento neste horário.' };
+  P.erroTxt = function (e) { return ERROS[e] || 'Não foi possível concluir (' + e + ').'; };
+
+  // confirmar, recusar, cancelar, sinal, realizado, faltou (o servidor manda os e-mails)
+  P.acaoAg = function (id, op) {
+    var a = P.item('agendamentos', id); if (!a) return Promise.resolve();
+    if (precisaRede()) return Promise.resolve();
+    var perguntas = {
+      recusar: ['Recusar pedido', 'A cliente recebe um e-mail dizendo que o horário não está disponível, com o link para escolher outro.', 'Recusar', true],
+      cancelar: ['Cancelar agendamento', 'A cliente recebe um e-mail de cancelamento e o horário volta a ficar livre.', 'Cancelar agendamento', true],
+      faltou: ['Registrar falta', a.nome + ' não compareceu em ' + P.br(a.data) + ' às ' + a.hora + '?', 'Registrar falta', true],
+      sinal: ['Sinal recebido', 'Confirmar que o sinal de ' + P.moeda(a.sinalValor) + ' chegou? Ele entra no Financeiro e a cliente recebe a confirmação.', 'Sinal recebido', false],
+    };
+    var q = perguntas[op];
+    return (q ? P.confirmar(q[0], q[1], q[2], q[3]) : Promise.resolve(true)).then(function (sim) {
+      if (!sim) return;
+      return P.chamar('agendamento', { id: id, acaoAg: op }).then(function (r) {
+        if (!r.ok) { P.aviso(P.erroTxt(r.erro), { erro: true }); return; }
+        if (r.item) P.receber('agendamentos', r.item);
+        P.aviso(r.mensagem || 'Feito.');
+        if (op === 'sinal') P.sincronizar();
+      });
+    });
+  };
+
+  // detalhes de um agendamento
+  P.abrirAgendamento = function (id) {
+    var a = P.item('agendamentos', id); if (!a) return;
+    var bt = [];
+    if (a.status === 'Pendente' || a.status === 'Aguardando sinal') {
+      bt.push('<button class="bt bt--verde" data-op="confirmar">Confirmar</button>');
+      if (a.status === 'Aguardando sinal' || Number(a.sinalValor) > 0) bt.push('<button class="bt bt--contorno" data-op="sinal">Sinal recebido</button>');
+      bt.push('<button class="bt bt--contorno" data-op="recusar">Recusar</button>');
+    }
+    if (a.status === 'Confirmado') {
+      bt.push('<button class="bt bt--verde" data-op="realizado">Atendimento realizado</button>');
+      bt.push('<button class="bt bt--contorno" data-op="faltou">Faltou</button>');
+    }
+    if (['Pendente', 'Aguardando sinal', 'Confirmado'].indexOf(a.status) >= 0) bt.push('<button class="bt bt--contorno" data-op="cancelar">Cancelar</button>');
+    var j = P.janela({ titulo: a.nome, html:
+      '<div class="blocos">' +
+        '<div class="bloco"><span>Procedimento</span><strong>' + esc(a.procedimento) + '</strong></div>' +
+        '<div class="bloco"><span>Quando</span><strong>' + P.SEMANA[P.dataDe(a.data).getDay()] + ', ' + P.br(a.data) + ' · ' + esc(a.hora) + (a.fim ? '–' + esc(a.fim) : '') + '</strong></div>' +
+        '<div class="bloco"><span>Situação</span><strong>' + P.selo(a.status) + (a.presenca ? ' <span class="selo">' + esc(a.presenca === 'Confirmada' ? 'Presença confirmada' : a.presenca) + '</span>' : '') + '</strong></div>' +
+        '<div class="bloco"><span>Contato</span><strong>' + esc(P.telefoneBr(a.telefone)) + '</strong><span>' + esc(a.email || '') + '</span></div>' +
+      '</div>' +
+      (Number(a.sinalValor) > 0 ? '<p class="aviso-info" style="margin:0">Sinal: ' + P.moeda(a.sinalValor) + (a.sinalPrazo ? ' · prazo ' + esc(String(a.sinalPrazo).slice(0, 16)) : '') + '</p>' : '') +
+      (a.observacao ? '<p style="margin:0"><b>Observação da cliente:</b> ' + esc(a.observacao) + '</p>' : '') +
+      '<form class="grade-form" data-notas><label class="campo"><span>Valor do atendimento (R$)</span><input name="valor" inputmode="decimal" value="' + esc(a.valor === '' || a.valor == null ? '' : String(a.valor).replace('.', ',')) + '"></label>' +
+      '<label class="campo inteiro"><span>Anotações internas</span><textarea name="notas" maxlength="2000">' + esc(a.notas || '') + '</textarea></label>' +
+      '<div class="botoes inteiro"><button class="bt bt--contorno bt--pequeno" type="submit">Salvar anotações</button></div></form>' +
+      '<div class="botoes" style="justify-content:flex-start">' + bt.join('') + '</div>' +
+      '<div class="botoes" style="justify-content:flex-start">' +
+        (a.telefone ? '<a class="bt bt--link" target="_blank" rel="noopener" href="' + esc(P.whats(a.telefone, P.textoLembrete(a))) + '">Lembrar pelo WhatsApp</a>' : '') +
+        (a.clienteId && P.item('clientes', a.clienteId) ? '<a class="bt bt--link" href="#clientes/' + encodeURIComponent(a.clienteId) + '">Ver ficha da cliente</a>' : '') +
+      '</div>' });
+    P.$$('[data-op]', j.el).forEach(function (b) { b.addEventListener('click', function () { j.fechar(); P.acaoAg(id, b.getAttribute('data-op')); }); });
+    j.el.querySelector('[data-notas]').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var d = P.dadosForm(e.target), v = d.valor === '' ? '' : Number(d.valor.replace(/\./g, '').replace(',', '.'));
+      if (v !== '' && !isFinite(v)) { P.aviso('Confira o valor.', { erro: true }); return; }
+      P.salvar('agendamentos', Object.assign({}, P.item('agendamentos', id), { notas: d.notas, valor: v }));
+      j.fechar(); P.aviso('Anotações salvas.');
+    });
+  };
+
+  // novo agendamento feito pelo painel (já entra Confirmado)
+  P.novoAgendamento = function (pre) {
+    pre = pre || {};
+    if (precisaRede()) return;
+    var procs = P.procedimentos(), clientes = P.lista('clientes').sort(function (a, b) { return a.nome.localeCompare(b.nome); });
+    var cli = pre.clienteId ? P.item('clientes', pre.clienteId) : null;
+    var j = P.janela({ titulo: 'Novo agendamento', html: '<form class="grade-form" novalidate>' +
+      '<label class="campo inteiro"><span>Cliente (escolha ou digite um nome novo)</span><input name="cliente" list="lista-clientes" required maxlength="80" autocomplete="off" value="' + esc(cli ? cli.nome : '') + '"></label>' +
+      '<datalist id="lista-clientes">' + clientes.map(function (c) { return '<option value="' + esc(c.nome) + '">'; }).join('') + '</datalist>' +
+      '<label class="campo" data-novo-tel hidden><span>WhatsApp da cliente nova</span><input name="telefone" type="tel" inputmode="tel" maxlength="20"></label>' +
+      '<label class="campo inteiro"><span>Procedimento</span><select name="proc" required><option value="">Escolha…</option>' + procs.map(function (p, i) { return '<option value="' + i + '">' + esc(p.nome) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="campo"><span>Data</span><input name="data" type="date" required value="' + esc(pre.data || P.hoje()) + '"></label>' +
+      '<label class="campo"><span>Horário</span><input name="hora" type="time" step="300" required value="' + esc(pre.hora || '') + '"></label>' +
+      '<label class="campo"><span>Duração (min)</span><input name="duracao" type="number" min="5" max="600" step="5" value="60"></label>' +
+      '<label class="campo"><span>Valor (R$)</span><input name="valor" inputmode="decimal"></label>' +
+      '<label class="campo inteiro"><span>Observação</span><input name="observacao" maxlength="500"></label>' +
+      '<label class="marcar inteiro"><input type="checkbox" name="enviarEmail" checked><span>Enviar e-mail de confirmação para a cliente (se ela tiver e-mail)</span></label>' +
+      '<div class="erro-form inteiro" data-erro hidden></div>' +
+      '<div class="botoes inteiro"><button type="button" class="bt bt--contorno" data-cancelar>Cancelar</button><button class="bt" type="submit">Agendar</button></div></form>' });
+    var f = j.el.querySelector('form'), erro = j.el.querySelector('[data-erro]');
+    function achar() { var n = P.normal(f.cliente.value); return clientes.filter(function (c) { return P.normal(c.nome) === n; })[0] || null; }
+    f.cliente.addEventListener('input', function () { j.el.querySelector('[data-novo-tel]').hidden = !f.cliente.value.trim() || !!achar(); });
+    f.proc.addEventListener('change', function () { var p = procs[f.proc.value]; if (p) { f.duracao.value = p.min || 60; if (p.preco > 0) f.valor.value = String(p.preco).replace('.', ','); } });
+    j.el.querySelector('[data-cancelar]').addEventListener('click', j.fechar);
+    function mostrar(t) { erro.textContent = t; erro.hidden = !t; }
+    function enviar(forcar) {
+      var d = P.dadosForm(f), p = procs[d.proc], c = achar();
+      if (d.cliente.length < 2) return mostrar('Escolha ou digite o nome da cliente.');
+      if (!p) return mostrar('Escolha o procedimento.');
+      if (!d.data || !d.hora) return mostrar('Preencha data e horário.');
+      var valor = d.valor ? Number(d.valor.replace(/\./g, '').replace(',', '.')) : '';
+      if (valor !== '' && !isFinite(valor)) return mostrar('Confira o valor.');
+      mostrar('');
+      if (!c) c = P.salvar('clientes', { nome: d.cliente, telefone: P.soDigitos(d.telefone), origem: 'painel' });
+      var item = { id: P.novoId('A'), data: d.data, hora: d.hora, duracaoMin: Number(d.duracao) || p.min || 60, procedimentoId: p.id, procedimento: p.nome,
+        clienteId: c.id, nome: c.nome, telefone: c.telefone || '', email: c.email || '', observacao: d.observacao, valor: valor, origem: 'painel' };
+      var botao = f.querySelector('[type=submit]'); botao.disabled = true;
+      // a cliente nova precisa chegar ao servidor antes
+      (P.pendentes() ? P.sincronizar() : Promise.resolve()).then(function () {
+        return P.chamar('novoAgendamento', { item: item, enviarEmail: !!f.enviarEmail.checked, forcar: !!forcar });
+      }).then(function (r) {
+        botao.disabled = false;
+        if (r.ok) { P.receber('agendamentos', r.item); j.fechar(); P.aviso('Agendado: ' + c.nome + ', ' + P.br(d.data) + ' às ' + d.hora + '.'); return; }
+        if (r.erro === 'conflito') {
+          var o = P.item('agendamentos', r.com);
+          return P.confirmar('Horário ocupado', 'Este horário encosta em outro atendimento' + (o ? ' (' + o.nome + ', ' + o.hora + ')' : ' ou em um bloqueio') + '. Agendar mesmo assim?', 'Agendar mesmo assim').then(function (sim) { if (sim) enviar(true); });
+        }
+        mostrar(P.erroTxt(r.erro));
+      });
+    }
+    f.addEventListener('submit', function (e) { e.preventDefault(); enviar(false); });
+  };
+
+  // ------------------------------------------------------------ telas
+  var vista = 'semana', foco = null;
+  function inicioSemana(s) { var d = P.dataDe(s), dia = d.getDay(); return P.somarDias(s, dia === 0 ? -6 : 1 - dia); }
+  function evento(a) {
+    var cls = a.status === 'Aguardando sinal' ? 'Aguardando' : a.status;
+    return '<button type="button" class="ev ev--' + esc(cls) + '" data-ag="' + esc(a.id) + '"><b>' + esc(a.hora) + (a.fim ? '–' + esc(a.fim) : '') + '</b><span>' + esc(a.nome) + '</span><span>' + esc(a.procedimento) + '</span>' +
+      (a.status !== 'Confirmado' ? '<span>' + esc(a.status) + '</span>' : (a.presenca === 'Confirmada' ? '<span>✓ presença</span>' : '')) + '</button>';
+  }
+  function doDia(s) { return P.agendamentos(function (a) { return a.data === s && P.ocupa(a); }); }
+
+  function semana() {
+    var ini = inicioSemana(foco), dias = [], h = P.hoje();
+    for (var i = 0; i < 6; i++) dias.push(P.somarDias(ini, i));
+    if (doDia(P.somarDias(ini, 6)).length) dias.push(P.somarDias(ini, 6));
+    return '<div class="cartao calendario"><div class="semana" style="--dias:' + dias.length + '">' + dias.map(function (s) {
+      var d = P.dataDe(s), ev = doDia(s);
+      return '<div class="dia"><button type="button" class="dia-cab' + (s === h ? ' hoje' : '') + '" data-dia="' + s + '"><span>' + P.SEMANA[d.getDay()] + '</span><strong>' + d.getDate() + '</strong><span class="visually-hidden"> de ' + P.MESES[d.getMonth()] + '</span></button>' +
+        '<div class="eventos">' + (ev.length ? ev.map(evento).join('') : '<span class="vazio pequeno">Livre</span>') + '</div></div>';
+    }).join('') + '</div></div>';
+  }
+  function mes() {
+    var d = P.dataDe(foco); d.setDate(1);
+    var ini = inicioSemana(P.iso(d)), h = P.hoje(), m = d.getMonth(), html = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map(function (x) { return '<div class="cab">' + x + '</div>'; }).join('');
+    for (var i = 0; i < 42; i++) {
+      var s = P.somarDias(ini, i), dd = P.dataDe(s);
+      if (i === 35 && dd.getMonth() !== m) break;
+      var ev = doDia(s), conf = ev.filter(function (a) { return a.status !== 'Pendente' && a.status !== 'Aguardando sinal'; }).length, pend = ev.length - conf;
+      html += '<button type="button" class="d' + (dd.getMonth() !== m ? ' fora' : '') + (s === h ? ' hoje' : '') + '" data-dia="' + s + '"><span class="n">' + dd.getDate() + '<span class="visually-hidden"> de ' + P.MESES[dd.getMonth()] + (ev.length ? '' : ', livre') + '</span></span>' +
+        (conf ? '<span class="q">' + conf + ' agend.</span>' : '') + (pend ? '<span class="q p">' + pend + ' pedido' + (pend > 1 ? 's' : '') + '</span>' : '') + '</button>';
+    }
+    return '<div class="cartao calendario"><div class="mes">' + html + '</div></div>';
+  }
+  function dia() {
+    var ev = P.agendamentos(function (a) { return a.data === foco; });
+    return '<div class="cartao dia-lista"><h2 style="margin-bottom:12px">' + P.SEMANA_LONGA[P.dataDe(foco).getDay()] + ', ' + P.br(foco) + '</h2>' +
+      (ev.length ? '<div class="lista-linhas">' + ev.map(function (a) { return '<div>' + evento(a) + '</div>'; }).join('') + '</div>' : '<p class="vazio">Nenhum atendimento neste dia.</p>') +
+      '<div class="botoes" style="margin-top:12px"><button class="bt bt--contorno bt--pequeno" type="button" data-novo-dia>+ Agendar neste dia</button></div></div>';
+  }
+  function titulo() {
+    var d = P.dataDe(foco);
+    if (vista === 'mes') return P.MESES[d.getMonth()] + ' de ' + d.getFullYear();
+    if (vista === 'dia') return P.brCurta(foco) + ' · ' + P.SEMANA[d.getDay()];
+    var ini = inicioSemana(foco); return P.brCurta(ini) + ' a ' + P.brCurta(P.somarDias(ini, 5));
+  }
+  function lateral() {
+    var ped = P.pedidosAbertos(), am = P.somarDias(P.hoje(), 1);
+    var amanha = P.agendamentos(function (a) { return a.data === am && a.status === 'Confirmado'; });
+    return '<div class="cartao"><h2>Pedidos do site</h2><div class="lista-linhas">' + (ped.length ? ped.map(function (a) {
+      return '<div><div style="flex:1 1 160px;min-width:0"><b>' + esc(a.nome) + '</b><br><span class="suave pequeno">' + esc(a.procedimento) + ' · ' + P.brCurta(a.data) + ' ' + esc(a.hora) + '</span></div>' +
+        P.selo(a.status) + '<button class="bt bt--verde bt--pequeno" data-confirmar="' + esc(a.id) + '">Confirmar</button><button class="bt bt--link" data-ag="' + esc(a.id) + '">Detalhes</button></div>';
+    }).join('') : '<p class="vazio">Nenhum pedido esperando.</p>') + '</div></div>' +
+    '<div class="cartao"><h2>Lembretes de amanhã</h2><p class="suave pequeno" style="margin:4px 0 0">O e-mail de lembrete sai sozinho. Se quiser, lembre também pelo WhatsApp.</p><div class="lista-linhas">' + (amanha.length ? amanha.map(function (a) {
+      return '<div><div style="flex:1 1 160px;min-width:0"><b>' + esc(a.hora) + ' · ' + esc(a.nome) + '</b><br><span class="suave pequeno">' + esc(a.procedimento) + '</span></div>' +
+        (a.presenca === 'Confirmada' ? '<span class="selo selo--verde">Presença confirmada</span>' : a.presenca ? '<span class="selo selo--amarelo">' + esc(a.presenca) + '</span>' : '<span class="selo">Sem resposta</span>') +
+        (a.telefone ? '<a class="bt bt--contorno bt--pequeno" target="_blank" rel="noopener" href="' + esc(P.whats(a.telefone, P.textoLembrete(a))) + '">Lembrar pelo WhatsApp</a>' : '') + '</div>';
+    }).join('') : '<p class="vazio">Nenhum atendimento confirmado para amanhã.</p>') + '</div></div>';
+  }
+  var area = null;
+  function desenhar() {
+    area.innerHTML = '<div class="cabeca"><h1>Agenda</h1><div class="acoes"><button class="bt" type="button" data-novo>+ Novo agendamento</button></div></div>' +
+      '<div class="cabeca"><div class="acoes" style="align-items:center"><button class="bt bt--contorno bt--pequeno" data-nav="-1" aria-label="Anterior">‹</button><button class="bt bt--contorno bt--pequeno" data-nav="0">Hoje</button><button class="bt bt--contorno bt--pequeno" data-nav="1" aria-label="Próximo">›</button><h2 style="font-size:1.1rem;margin-left:6px" aria-live="polite">' + titulo() + '</h2></div>' +
+      '<div class="segmentos" role="group" aria-label="Visualização">' + [['mes', 'Mês'], ['semana', 'Semana'], ['dia', 'Dia']].map(function (v) { return '<button type="button" data-vista="' + v[0] + '" aria-pressed="' + (vista === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="legenda" aria-label="Legenda"><span><i style="background:var(--marrom)"></i>Confirmado</span><span><i style="border:2px dashed #9A6B12"></i>Pedido / aguardando sinal</span><span><i style="background:#E3EFE6"></i>Realizado</span><span><i style="background:#FBE6E1"></i>Faltou</span></div>' +
+      '<div class="colunas"><div class="larga">' + (vista === 'mes' ? mes() : vista === 'dia' ? dia() : semana()) + '</div><div class="estreita">' + lateral() + '</div></div>';
+  }
+  function ligar() {
+    area.addEventListener('click', function (e) {
+      var b = e.target.closest('button, a'); if (!b) return;
+      if (b.hasAttribute('data-novo')) P.novoAgendamento({ data: vista === 'dia' ? foco : P.hoje() });
+      else if (b.hasAttribute('data-novo-dia')) P.novoAgendamento({ data: foco });
+      else if (b.hasAttribute('data-ag')) P.abrirAgendamento(b.getAttribute('data-ag'));
+      else if (b.hasAttribute('data-confirmar')) P.acaoAg(b.getAttribute('data-confirmar'), 'confirmar');
+      else if (b.hasAttribute('data-dia')) { foco = b.getAttribute('data-dia'); vista = 'dia'; ir(); }
+      else if (b.hasAttribute('data-vista')) { vista = b.getAttribute('data-vista'); ir(); }
+      else if (b.hasAttribute('data-nav')) {
+        var n = +b.getAttribute('data-nav');
+        foco = n === 0 ? P.hoje() : vista === 'mes' ? P.somarMeses(foco, n) : P.somarDias(foco, n * (vista === 'dia' ? 1 : 7));
+        ir();
+      }
+    });
+  }
+  function ir() { history.replaceState(null, '', '#agenda/' + vista + '/' + foco); desenhar(); }
+
+  P.registrar('agenda', {
+    titulo: 'Agenda',
+    mostrar: function (el, args) {
+      area = document.createElement('div'); area.className = 'modulo'; el.appendChild(area);
+      if (['mes', 'semana', 'dia'].indexOf(args[0]) >= 0) vista = args[0];
+      foco = /^\d{4}-\d{2}-\d{2}$/.test(args[1] || '') ? args[1] : (foco || P.hoje());
+      desenhar(); ligar();
+    },
+    atualizar: function () { desenhar(); },
+  });
+})();

@@ -6,7 +6,7 @@ const path = require('path');
 const D = require('./dados');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
-const VERSAO = '1.3';
+const VERSAO = '1.4';
 const { clinica: C } = D;
 const v = (s) => `${s}?v=${VERSAO}`;
 
@@ -821,5 +821,6 @@ for (const p of paginas) {
   fs.writeFileSync(path.join(dir, 'index.html'), p.html);
 }
 extras();
+require('../painel/paginas.js')(RAIZ, VERSAO);
 fs.writeFileSync(path.join(RAIZ, 'ferramentas/site/paginas.json'), JSON.stringify(paginas.map((p) => p.caminho), null, 1) + '\n');
 console.log(`${paginas.length} páginas geradas (+404). Versão ${VERSAO}.`);
