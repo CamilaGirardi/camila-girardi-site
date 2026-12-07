@@ -20,6 +20,8 @@ function servidorEstatico() {
         res.writeHead(404); return res.end('404');
       }
       res.writeHead(200, { 'Content-Type': TIPOS[path.extname(arq)] || 'application/octet-stream' });
+      // Nos testes o site nunca fala com o servidor real: sem servidor, ou o simulado (cg-api-teste)
+      if (p === '/assets/js/config.js') return res.end(fs.readFileSync(arq, 'utf8').replace(/"api": "[^"]*"/, '"api": ""'));
       fs.createReadStream(arq).pipe(res);
     });
     srv.listen(0, '127.0.0.1', () => resolve({ url: `http://127.0.0.1:${srv.address().port}`, fechar: () => srv.close() }));

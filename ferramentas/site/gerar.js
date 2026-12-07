@@ -6,7 +6,7 @@ const path = require('path');
 const D = require('./dados');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
-const VERSAO = '1.2';
+const VERSAO = '1.3';
 const { clinica: C } = D;
 const v = (s) => `${s}?v=${VERSAO}`;
 
@@ -763,7 +763,7 @@ function configJS() {
   const cfg = {
     versao: VERSAO,
     // Endereço do servidor (Apps Script). Vazio = site sem servidor: pedidos seguem pelo WhatsApp.
-    api: '',
+    api: 'https://script.google.com/macros/s/AKfycbw-lvzfAUXYWbTzaPrXJkZfX-x9jpSdqNw0k8FPwqO-qiAplh3T_EgmdXJEaUxrto7nsQ/exec',
     whatsapp: C.whatsapp,
     email: C.email,
     nome: C.nome,
