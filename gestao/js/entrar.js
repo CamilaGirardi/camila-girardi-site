@@ -3,7 +3,7 @@
   'use strict';
   var CG = window.CG || {};
   var $ = function (s) { return document.querySelector(s); };
-  var msg = $('[data-msg]'), erro = $('[data-erro]'), desafio = null, email = '';
+  var msg = $('[data-msg]'), erro = $('[data-erro]'), desafio = null, email = '', soEmail = false;
   function ler(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function chamar(op, dados) {
     if (!CG.api) return Promise.resolve({ ok: false, erro: 'semServidor' });
@@ -23,6 +23,7 @@
     semSenha: 'Você ainda não criou a senha. Use "Primeiro acesso / esqueci a senha".', limite: 'Muitos pedidos seguidos. Aguarde alguns minutos.',
     rede: 'Sem conexão com o servidor. Confira a internet.', semServidor: 'O servidor ainda não está configurado.', ocupado: 'O servidor está ocupado. Tente de novo.',
     expirado: 'O link ou o código expirou. Peça de novo.', usado: 'Este link já foi usado. Peça um novo.', invalido: 'Link inválido. Peça um novo.',
+    naoEquipe: 'Este e-mail não tem acesso ao painel.',
     fraca: 'A senha precisa de pelo menos 10 caracteres, com letras e números.', email: 'Confira o e-mail.',
   };
   function texto(r) { return r.erro === 'codigo' ? 'Código errado. Restam ' + r.restam + ' tentativa(s).' : ERROS[r.erro] || 'Não foi possível entrar (' + r.erro + ').'; }
@@ -31,7 +32,7 @@
     // outra pessoa neste aparelho: não reaproveita os dados guardados
     if (dono && dono !== r.email) ['cgp-dados', 'cgp-pendentes', 'cgp-desde', 'cgp-catalogo', 'cgp-ultima-sync'].forEach(function (k) { localStorage.removeItem(k); });
     localStorage.setItem('cgp-dono', JSON.stringify(r.email));
-    localStorage.setItem('cgp-sessao', JSON.stringify({ token: r.token, nome: r.nome, email: r.email, papel: r.papel, expira: Date.now() + 11.5 * 3600000 }));
+    localStorage.setItem('cgp-sessao', JSON.stringify({ token: r.token, nome: r.nome, email: r.email, papel: r.papel, soEmail: !!r.soEmail, expira: Date.now() + 11.5 * 3600000 }));
     if (r.aparelho) localStorage.setItem('cgp-aparelho', JSON.stringify(r.aparelho));
     location.replace('painel.html');
   }
@@ -46,6 +47,15 @@
     if (q.get('saiu')) aviso('Você saiu do painel. Os dados deste aparelho foram apagados.');
     if (q.toString()) history.replaceState(null, '', location.pathname);
     etapa('senha');
+    // entrada temporária só com o e-mail (o servidor decide)
+    chamar('modoEntrada').then(function (r) {
+      if (!r.ok || !r.soEmail) return;
+      soEmail = true;
+      var f = $('form[data-etapa="senha"]');
+      f.senha.closest('label').hidden = true; f.senha.required = false;
+      f.querySelector('[data-ir="link"]').hidden = true;
+      f.querySelector('[type=submit]').textContent = 'Entrar com o e-mail';
+    });
   }
   document.querySelectorAll('[data-ir]').forEach(function (b) { b.addEventListener('click', function () { falha(''); aviso(''); etapa(b.getAttribute('data-ir')); }); });
 
@@ -53,9 +63,9 @@
     e.preventDefault(); var f = e.target; falha(''); aviso('');
     email = f.email.value.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { falha('Confira o e-mail.'); f.email.focus(); return; }
-    if (!f.senha.value) { falha('Digite a senha.'); f.senha.focus(); return; }
+    if (!soEmail && !f.senha.value) { falha('Digite a senha.'); f.senha.focus(); return; }
     enviando(f, true);
-    chamar('entrar', { email: email, senha: f.senha.value, aparelho: ler('cgp-aparelho') }).then(function (r) {
+    chamar('entrar', { email: email, senha: soEmail ? '' : f.senha.value, aparelho: ler('cgp-aparelho') }).then(function (r) {
       enviando(f, false);
       if (!r.ok) { falha(texto(r)); f.senha.value = ''; f.senha.focus(); return; }
       if (r.token) return entrou(r);

@@ -20,6 +20,8 @@ function novo(opts) {
   g.post = (c) => { vm.runInContext(NOVA_EXECUCAO, g.ctx); return post0(c); };
   g.rodar = rodar;
   g.url = rodar('configurar');
+  // os testes antigos usam a entrada protegida (senha + código); { soEmail: true } testa a entrada só com e-mail
+  if (!opts.soEmail) g.props.LOGIN_SO_EMAIL = 'Não';
   g.config = (chave, valor) => {
     const a = g.aba('Config'), v = a.getDataRange().getValues();
     const i = v.findIndex((r) => r[0] === chave);

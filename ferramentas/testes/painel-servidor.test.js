@@ -168,4 +168,25 @@ bloco('Ficha de saúde: só no servidor, cada abertura registrada', () => {
   verificar(P(g, 'ficha', { clienteId: 'CSAUDE01' }).erro === 'sessao', 'sem sessão: nada');
 });
 
+bloco('Entrada temporária só com o e-mail', () => {
+  const g = S.novo({ soEmail: true });
+  verificar(P(g, 'modoEntrada').soEmail === true, 'o servidor avisa a tela de entrada que basta o e-mail');
+  const e = P(g, 'entrar', { email: C.toUpperCase() });
+  verificar(e.ok && !!e.token && e.soEmail === true && e.papel === 'admin', 'a dona entra só com o e-mail, sem senha nem código');
+  verificar(P(g, 'eu', { token: e.token }).ok, 'a sessão funciona');
+  verificar(!g.mails.some((m) => /Código de acesso/.test(m.subject)), 'não manda código por e-mail');
+  verificar(P(g, 'entrar', { email: 'estranha@example.com' }).erro === 'naoEquipe', 'e-mail fora da equipe não entra');
+  for (let i = 0; i < 5; i++) P(g, 'entrar', { email: 'estranha@example.com' });
+  verificar(P(g, 'entrar', { email: 'estranha@example.com' }).erro === 'bloqueado', 'muitas tentativas com e-mail de fora: bloqueia');
+  verificar(P(g, 'entrar', { email: 'nao-e-email' }).ok === false, 'e-mail inválido: recusa');
+  P(g, 'salvarMembro', { token: e.token, membro: { nome: 'Júlia Parceira', email: 'julia@example.com', papel: 'parceira', comissaoPct: 40 } });
+  const j = P(g, 'entrar', { email: 'julia@example.com' });
+  verificar(j.ok && j.papel === 'parceira', 'a parceira entra só com o e-mail e continua com o papel de parceira');
+  P(g, 'salvarMembro', { token: e.token, membro: { nome: 'Júlia Parceira', email: 'julia@example.com', papel: 'parceira', ativo: 'Não' } });
+  verificar(P(g, 'entrar', { email: 'julia@example.com' }).erro === 'naoEquipe', 'quem está sem acesso não entra');
+  verificar(g.linhas('Registro').some((r) => /painel:so-email/.test(Object.values(r).join(' '))), 'cada entrada só com e-mail fica no registro');
+  g.props.LOGIN_SO_EMAIL = 'Não';
+  verificar(P(g, 'modoEntrada').soEmail === false && P(g, 'entrar', { email: C }).ok === false, 'com a propriedade LOGIN_SO_EMAIL = Não volta a pedir senha');
+});
+
 terminar();
