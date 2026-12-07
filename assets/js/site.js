@@ -19,14 +19,38 @@
   if (gaveta) gaveta.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && gaveta && gaveta.classList.contains('aberta')) setMenu(false); });
 
-  // Foto com animação ao rolar
-  var revelar = document.querySelectorAll('.revelar');
-  if ('IntersectionObserver' in window) {
+  // Movimento: seções e cartões aparecem ao rolar (em sequência), monograma do topo desliza, topo ganha sombra
+  var calmo = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var alvos = [];
+  function marcar(el, atraso) {
+    var r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight * 0.92) return; // já está na tela: não esconde (evita piscar)
+    el.classList.add('revelar');
+    if (atraso) el.style.setProperty('--atraso', atraso + 's');
+    alvos.push(el);
+  }
+  if (!calmo && 'IntersectionObserver' in window) {
+    document.querySelectorAll('main .secao .eyebrow, main .secao h2, main .secao .lead, main .sobre .foto, main .chamada').forEach(function (el) { marcar(el, 0); });
+    document.querySelectorAll('main .grade, main .diferenciais, main .etapas, main .termos, main .opcoes').forEach(function (g) {
+      Array.prototype.forEach.call(g.children, function (el, i) { marcar(el, Math.min(i, 6) * 0.08); });
+    });
+    document.querySelectorAll('main details.pergunta').forEach(function (el, i) { marcar(el, (i % 6) * 0.06); });
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('visivel'); io.unobserve(e.target); } });
-    }, { threshold: 0.15 });
-    revelar.forEach(function (el) { io.observe(el); });
-  } else revelar.forEach(function (el) { el.classList.add('visivel'); });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    alvos.forEach(function (el) { io.observe(el); });
+  }
+  var fundo = document.querySelector('[data-parallax]');
+  var topo = document.querySelector('.topo');
+  var pedido = false;
+  function aoRolar() {
+    pedido = false;
+    var y = window.scrollY || 0;
+    if (topo) topo.classList.toggle('rolou', y > 8);
+    if (fundo && !calmo && y < window.innerHeight * 1.5) fundo.style.setProperty('--rolagem', (y * 0.18).toFixed(1));
+  }
+  window.addEventListener('scroll', function () { if (!pedido) { pedido = true; requestAnimationFrame(aoRolar); } }, { passive: true });
+  aoRolar();
 
   // Mapa do Google só carrega quando a pessoa pede (privacidade)
   document.querySelectorAll('[data-carregar-mapa]').forEach(function (b) {

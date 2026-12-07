@@ -170,6 +170,4 @@ const diferenciais = [
   { t: 'Acompanhamento depois', d: 'Orientações de cuidado por escrito e retorno quando o procedimento pede.' },
 ];
 
-const valores = ['Leveza', 'Segurança', 'Respeito', 'Individualidade', 'Acolhimento', 'Ciência'];
-
-module.exports = { clinica, categorias, procedimentos, objetivos, glossario, conteudos, faq, diferenciais, valores };
+module.exports = { clinica, categorias, procedimentos, objetivos, glossario, conteudos, faq, diferenciais };

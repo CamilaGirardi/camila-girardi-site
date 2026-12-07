@@ -31,6 +31,9 @@ async function semRolagemLateral(pagina) {
 }
 
 async function axe(pagina) {
+  // confere o estado final da página: tudo revelado e sem animação pela metade
+  await pagina.evaluate(() => document.querySelectorAll('.revelar').forEach((el) => el.classList.add('visivel')));
+  await pagina.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' });
   await pagina.addScriptTag({ path: require.resolve('axe-core/axe.min.js', { paths: [RAIZ] }) });
   const r = await pagina.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }));
   return r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');

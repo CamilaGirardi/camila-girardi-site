@@ -6,7 +6,7 @@ const path = require('path');
 const D = require('./dados');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
-const VERSAO = '1.0';
+const VERSAO = '1.1';
 const { clinica: C } = D;
 const v = (s) => `${s}?v=${VERSAO}`;
 
@@ -217,8 +217,9 @@ function inicio() {
   const destaques = ['microagulhamento', 'toxina-botulinica-full-face', 'harmonizacao-facial', 'ultrassom-microfocado-facial', 'depilacao-a-laser', 'drenagem-linfatica'].map(proc);
   const corpo = `
 <section class="destaque estampa" aria-labelledby="t-inicio">
+  <img class="marca-fundo" src="marca/monograma-cobre.svg" alt="" width="383" height="372" data-parallax>
   <div class="wrap">
-    <div>
+    <div class="entrada">
       <p class="eyebrow">${esc(C.titulo)} · Cascavel – PR</p>
       <h1 id="t-inicio">${esc(C.frase)}</h1>
       <p class="lead">Estética avançada com avaliação individual: a Camila escuta você, entende a sua pele e indica o cuidado que faz sentido para a sua rotina.</p>
@@ -234,16 +235,9 @@ function inicio() {
   </div>
 </section>
 
-<div class="valores" aria-label="Nossos valores">
-  <div class="trilho">
-    <ul>${D.valores.map((x) => `<li>${x}</li>`).join('')}</ul>
-    <ul aria-hidden="true">${D.valores.map((x) => `<li>${x}</li>`).join('')}</ul>
-  </div>
-</div>
-
 <section class="secao" id="sobre" aria-labelledby="t-sobre">
   <div class="wrap sobre">
-    <div class="foto revelar">
+    <div class="foto">
       <picture>
         <source type="image/webp" srcset="assets/img/fotos/camila-atendimento-420.webp 420w, assets/img/fotos/camila-atendimento.webp 560w" sizes="(max-width: 860px) 90vw, 460px">
         <img src="assets/img/fotos/camila-atendimento.webp" width="560" height="760" alt="${esc(C.profissional)} durante um atendimento, de luvas e máscara" loading="lazy">

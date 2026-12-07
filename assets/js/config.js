@@ -1,6 +1,6 @@
 // Gerado por ferramentas/site/gerar.js — não editar à mão.
 window.CG = {
- "versao": "1.0",
+ "versao": "1.1",
  "api": "",
  "whatsapp": "5545999991249",
  "email": "girardi531@hotmail.com",

@@ -93,6 +93,30 @@ async function abrir(nav, url, opts) {
     verificar(p404.erros.length === 0 && (await p404.pg.textContent('h1')).includes('não foi encontrada'), 'página 404 com a marca');
     await p404.pg.close();
 
+    console.log('Movimento ao rolar');
+    {
+      const { pg, erros } = await abrir(nav, `${srv.url}/`, COMPUTADOR);
+      verificar(await pg.$('.valores') === null, 'faixa rolante de valores removida');
+      const escondidos = await pg.$$eval('.revelar:not(.visivel)', (els) => els.length);
+      verificar(escondidos > 10, 'elementos abaixo da tela esperam para aparecer: ' + escondidos);
+      const antes = await pg.$eval('[data-parallax]', (el) => getComputedStyle(el).transform);
+      for (let y = 0; y <= 9000; y += 600) { await pg.mouse.wheel(0, 600); await pg.waitForTimeout(60); }
+      await pg.waitForTimeout(1200);
+      const restantes = await pg.$$eval('.revelar:not(.visivel)', (els) => els.length);
+      verificar(restantes === 0, 'ao rolar até o fim, tudo aparece (faltando: ' + restantes + ')');
+      await pg.mouse.wheel(0, -9000); await pg.waitForTimeout(300); await pg.mouse.wheel(0, 300); await pg.waitForTimeout(300);
+      const depois = await pg.$eval('[data-parallax]', (el) => getComputedStyle(el).transform);
+      verificar(antes !== depois, 'monograma do topo desliza com a rolagem');
+      verificar(await pg.$eval('.topo', (el) => el.classList.contains('rolou')), 'topo ganha sombra ao rolar');
+      verificar(erros.length === 0, 'sem erros ' + erros.join('; '));
+      await pg.close();
+      const calmo = await nav.newContext({ ...COMPUTADOR, reducedMotion: 'reduce' });
+      const p2 = await calmo.newPage();
+      await p2.goto(`${srv.url}/`, { waitUntil: 'networkidle' });
+      verificar(await p2.$$eval('.revelar', (els) => els.length) === 0, 'com "reduzir movimento" ligado, nada fica escondido');
+      await calmo.close();
+    }
+
     console.log('Menu do celular');
     {
       const { pg } = await abrir(nav, `${srv.url}/`, CELULAR);
