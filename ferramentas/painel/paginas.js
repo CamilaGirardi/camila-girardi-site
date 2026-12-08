@@ -12,6 +12,7 @@ const ICONES = {
   relacionamento: 'M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z',
   tarefas: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
   documentos: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',
+  lgpd: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
   resultado: 'M4 20V10M10 20V4M16 20v-7M21 20H3',
   parceria: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6M2 20v-1a5 5 0 0 1 10 0v1M14 15a5 5 0 0 1 8 4v1',
   calculadoras: 'M6 3h12v18H6zM9 7h6M9 11h1M14 11h1M9 15h1M14 15h1M9 18h1M14 18h1',
@@ -30,6 +31,10 @@ function cabeca(V, titulo) {
 <meta name="theme-color" content="#3E2A22">
 <title>${titulo}</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="painel.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gestão CG">
 <link rel="stylesheet" href="../assets/css/marca.css?v=${V}">
 <link rel="stylesheet" href="painel.css?v=${V}">
 </head>`;
@@ -85,7 +90,7 @@ function entrada(V) {
 
 function painel(V) {
   const itens = [['inicio', 'Início'], ['clientes', 'Clientes'], ['agenda', 'Agenda'], ['atendimento', 'Atendimento'], ['financeiro', 'Financeiro'],
-    ['procedimentos', 'Procedimentos e estoque'], ['relacionamento', 'Relacionamento'], ['tarefas', 'Tarefas'], ['documentos', 'Documentos'],
+    ['procedimentos', 'Procedimentos e estoque'], ['relacionamento', 'Relacionamento'], ['tarefas', 'Tarefas'], ['documentos', 'Documentos'], ['lgpd', 'Pedidos LGPD'],
     ['resultado', 'Meu resultado'], ['parceria', 'Parceria'], ['calculadoras', 'Calculadoras'], ['configuracoes', 'Configurações'], ['ajuda', 'Como usar']];
   return `${cabeca(V, 'Painel · Gestão · Camila Girardi')}
 <body>
@@ -111,16 +116,65 @@ function painel(V) {
 <script src="js/clientes.js?v=${V}"></script>
 <script src="js/agenda.js?v=${V}"></script>
 <script src="js/financeiro.js?v=${V}"></script>
-${['atendimento', 'procedimentos', 'relacionamento', 'tarefas', 'documentos', 'resultado', 'parceria', 'calculadoras', 'configuracoes', 'ajuda'].map((m) => `<script src="js/${m}.js?v=${V}"></script>`).join('\n')}
+${['fotos', 'atendimento', 'procedimentos', 'relacionamento', 'tarefas', 'documentos', 'resultado', 'parceria', 'calculadoras', 'configuracoes', 'lgpd', 'ajuda'].map((m) => `<script src="js/${m}.js?v=${V}"></script>`).join('\n')}
 <script src="js/iniciar.js?v=${V}"></script>
 </body>
 </html>
 `;
 }
 
+// Aplicativo instalável (PWA): manifesto e service worker do painel
+function manifesto() {
+  return JSON.stringify({
+    id: './painel.html', name: 'Gestão · Camila Girardi', short_name: 'Gestão CG', lang: 'pt-BR', description: 'Painel de gestão da Camila Girardi Estética Avançada',
+    start_url: './painel.html', scope: './', display: 'standalone', orientation: 'any', background_color: '#F8F2EC', theme_color: '#3E2A22',
+    icons: [
+      { src: '../icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '../icon-512.png', sizes: '512x512', type: 'image/png' },
+      { src: '../icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  }, null, 2) + '\n';
+}
+// Rede primeiro para as páginas (versão nova chega na hora); arquivos com ?v= vêm do cache. Sem internet, abre o que está guardado.
+// Nada do servidor (script.google.com) passa por aqui: os dados ficam no localStorage, como antes.
+function servico(V, arquivos) {
+  return `// Service worker do painel V${V} (gerado por ferramentas/painel/paginas.js)
+const CACHE = 'cgp-${V}';
+const ARQUIVOS = ${JSON.stringify(arquivos, null, 2)};
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('cgp-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== 'GET' || u.origin !== self.location.origin) return;
+  if (r.mode === 'navigate') {
+    e.respondWith(fetch(r).then((res) => { const copia = res.clone(); caches.open(CACHE).then((c) => c.put(r, copia)); return res; })
+      .catch(() => caches.match(r, { ignoreSearch: true }).then((m) => m || caches.match('painel.html'))));
+    return;
+  }
+  e.respondWith(caches.match(r).then((m) => m || fetch(r).then((res) => {
+    if (res.ok && (u.search.includes('v=') || /\.(woff2|svg|png|jpg)$/.test(u.pathname))) { const copia = res.clone(); caches.open(CACHE).then((c) => c.put(r, copia)); }
+    return res;
+  })));
+});
+`;
+}
+const MODULOS = ['nucleo', 'inicio', 'clientes', 'agenda', 'financeiro', 'fotos', 'atendimento', 'procedimentos', 'relacionamento', 'tarefas', 'documentos', 'resultado', 'parceria', 'calculadoras', 'configuracoes', 'lgpd', 'ajuda', 'iniciar', 'entrar'];
+
 module.exports = function gerarPainel(RAIZ, V) {
   const pasta = path.join(RAIZ, 'gestao');
   fs.mkdirSync(path.join(pasta, 'js'), { recursive: true });
   fs.writeFileSync(path.join(pasta, 'index.html'), entrada(V));
   fs.writeFileSync(path.join(pasta, 'painel.html'), painel(V));
+  fs.writeFileSync(path.join(pasta, 'painel.webmanifest'), manifesto());
+  const fontes = fs.readdirSync(path.join(RAIZ, 'assets', 'fontes')).filter((f) => f.endsWith('.woff2')).map((f) => '../assets/fontes/' + f);
+  const arquivos = ['./', 'index.html', 'painel.html', 'painel.webmanifest', `painel.css?v=${V}`, `../assets/css/marca.css?v=${V}`, `../assets/js/config.js?v=${V}`]
+    .concat(MODULOS.map((m) => `js/${m}.js?v=${V}`))
+    .concat(['../marca/logo-horizontal-cobre.svg', '../marca/monograma-branco.svg', '../marca/estampa.svg', '../favicon.svg', '../icon-192.png', '../icon-512.png'])
+    .concat(fontes);
+  arquivos.forEach((a) => { const f = path.join(pasta, a.split('?')[0]); if (a !== './' && !fs.existsSync(f)) throw new Error('PWA: arquivo não existe: ' + a); });
+  fs.writeFileSync(path.join(pasta, 'sw.js'), servico(V, arquivos));
 };

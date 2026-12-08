@@ -20,8 +20,7 @@
     }
     return '<div class="cabeca"><h1>Atendimento</h1></div>' +
       '<div class="cartao"><h2>Hoje</h2><div class="lista-linhas">' + (ags.length ? ags.map(linha).join('') : '<p class="vazio">Nenhum atendimento confirmado para hoje.</p>') + '</div></div>' +
-      '<div class="cartao"><h2>Próximos dias</h2><div class="lista-linhas">' + (prox.length ? prox.map(linha).join('') : '<p class="vazio">Nada nos próximos 7 dias.</p>') + '</div></div>' +
-      '<p class="suave pequeno">As fotos antes/depois com câmera guiada chegam na próxima etapa (precisam da permissão do Drive).</p>';
+      '<div class="cartao"><h2>Próximos dias</h2><div class="lista-linhas">' + (prox.length ? prox.map(linha).join('') : '<p class="vazio">Nada nos próximos 7 dias.</p>') + '</div></div>';
   }
 
   // ------------------------------------------------------------ tela do atendimento
@@ -75,6 +74,8 @@
       '<div class="cartao estreita"><h2>Mapa de aplicação</h2><p class="suave pequeno" style="margin:4px 0 8px">' + (concluido ? 'Pontos registrados.' : 'Toque no rosto para marcar um ponto com as unidades ou ml. Toque no ponto para mudar.') + (ultMapa.length ? ' Em transparência: o último atendimento.' : '') + '</p>' +
         '<div class="mapa-rosto" data-mapa>' + mapaSvg() + pontos(ultMapa, false) + pontos(rasc.mapa, !concluido) + '</div></div>' +
       '</div>' +
+      // fotos (câmera guiada, pasta privada no Drive)
+      '<div class="cartao"><h2>Fotos</h2><p class="suave pequeno" style="margin:4px 0 8px">Câmera com a silhueta do ângulo e a foto anterior em transparência, para enquadrar sempre igual. Precisa da autorização da cliente e de internet.</p><div data-galeria-at></div></div>' +
       // termo e assinatura
       '<div class="cartao"><h2>Termo do procedimento</h2><div class="texto-modelo" style="margin:8px 0"><span class="placeholder">[Termo de consentimento de ' + esc(a.procedimento) + ' — texto da Camila]</span><p style="margin:8px 0 0">Eu, ' + esc(a.nome) + (c.cpf ? ', CPF ' + esc(c.cpf) : '') + ', declaro que li e entendi as informações sobre o procedimento acima e autorizo a sua realização.</p></div>' +
         (concluido ? (a.termoEm || a.assinatura ? '<p class="selo selo--verde">Termo assinado' + (a.termoEm ? ' em ' + esc(a.termoEm) : '') + '</p>' : '<p class="suave">Sem assinatura.</p>') :
@@ -130,6 +131,7 @@
     var rol = window.scrollY;
     area.innerHTML = '<div class="modo-atendimento">' + tela(a) + '</div>';
     ligarAssinatura();
+    var gal = area.querySelector('[data-galeria-at]'); if (gal && P.galeriaFotos && a.clienteId) P.galeriaFotos(gal, a.clienteId, { agendamentoId: a.id });
     window.scrollTo(0, rol);
   }
   function iniciarRascunho(a) {

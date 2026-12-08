@@ -90,8 +90,8 @@ function makeDrive(onCopy) {
     let b = Buffer.isBuffer(bytes) ? bytes : Array.isArray(bytes) ? unsigned(bytes) : Buffer.from(String(bytes == null ? '' : bytes), 'utf8'); let n = name || 'arquivo', t = type || 'application/octet-stream';
     return { getBytes: () => signed(b), getDataAsString: () => b.toString('utf8'), getContentType: () => t, setContentType(x) { t = x; return this; }, getName: () => n, setName(x) { n = x; return this; }, copyBlob() { return blob(b, t, n); }, _buf: () => b };
   }
-  function makeFile(name, b, parent) {
-    const f = { id: id('file'), name, blob: b, parent, trashed: false, created: new Date(), desc: '' };
+  function makeFile(name, b, parent, fixo) {
+    const f = { id: fixo || id('file'), name, blob: b, parent, trashed: false, created: new Date(), desc: '' };
     const api = {
       getId: () => f.id, getName: () => f.name, setName(x) { f.name = x; return api; }, getBlob: () => f.blob.copyBlob(), getSize: () => f.blob._buf().length,
       getContentType: () => f.blob.getContentType(), getMimeType: () => f.blob.getContentType(), getUrl: () => 'https://drive.google.com/file/d/' + f.id, getDownloadUrl: () => 'https://drive.google.com/uc?id=' + f.id,
@@ -233,11 +233,11 @@ module.exports = function simulador(pasta, opts) {
     LockService: { getScriptLock: () => ({ waitLock() { if (estado.travaOcupada) throw new Error('Lock timeout'); }, tryLock: () => !estado.travaOcupada, releaseLock() {}, hasLock: () => !estado.travaOcupada }) },
     SpreadsheetApp: {
       openById: openSS, flush() {},
-      create: nome => { const id = 'planilha' + (++ssSeq); ss[id] = makeSpreadsheet(id); ss[id].getName = () => nome; return ss[id]; },
+      create: nome => { const id = 'planilha' + (++ssSeq); ss[id] = makeSpreadsheet(id); ss[id].getName = () => nome; drive.makeFile(nome, drive.blob('planilha', 'application/vnd.google-apps.spreadsheet', nome), null, id); return ss[id]; },
     },
     Session: { getScriptTimeZone: () => TZ, getEffectiveUser: () => ({ getEmail: () => opts.dono || 'dona@example.com' }), getActiveUser: () => ({ getEmail: () => opts.dono || 'dona@example.com' }) },
     ContentService: { MimeType: { JSON: 'application/json', JAVASCRIPT: 'application/javascript', TEXT: 'text/plain' }, createTextOutput: s => { const o = { s: String(s == null ? '' : s), mime: 'text/plain', setMimeType(m) { o.mime = m; return o; }, getContent: () => o.s }; return o; } },
-    Utilities, MailApp,
+    Utilities, MailApp, DriveApp: drive.DriveApp, CalendarApp: calendar.CalendarApp,
     ScriptApp: { getProjectTriggers: () => triggers.slice(), newTrigger: trigger, deleteTrigger: t => { const i = triggers.indexOf(t); if (i >= 0) triggers.splice(i, 1); }, getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/TESTE/exec' }), getScriptId: () => 'script-teste' },
     Date: relogio(agora), Math, JSON, Object, Array, String, Number, Boolean, RegExp, Error, TypeError, Map, Set, Promise, parseInt, parseFloat, isNaN, isFinite, encodeURIComponent, decodeURIComponent, Intl,
   };

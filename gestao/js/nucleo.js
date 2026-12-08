@@ -172,7 +172,7 @@
       '<button type="button" class="fechar" aria-label="Fechar">×</button><h2 id="janela-titulo" style="font-size:1.25rem">' + P.esc(o.titulo) + '</h2>' + (o.html || '') + '</div>';
     document.body.appendChild(f);
     var j = f.firstChild;
-    function fechar() { f.remove(); document.removeEventListener('keydown', tecla); if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus(); }
+    function fechar() { f.remove(); document.removeEventListener('keydown', tecla); if (o.aoFechar) { try { o.aoFechar(); } catch (e) { console.error(e); } } if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus(); }
     function tecla(e) {
       var fundos = document.querySelectorAll('.fundo'); if (fundos[fundos.length - 1] !== f) return; // janela de cima responde
       if (e.key === 'Escape') fechar();
@@ -248,6 +248,21 @@
     q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var a = res.querySelector('[data-ir]'); if (a) { e.preventDefault(); a.click(); } } });
   };
 
+  // ---------------------------------------------------------------- aplicativo (PWA): funciona sem internet e pode ser instalado
+  var pedidoInstalar = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pedidoInstalar = e; P.mudou(); });
+  window.addEventListener('appinstalled', function () { pedidoInstalar = null; P.aviso('Painel instalado neste aparelho.'); P.mudou(); });
+  P.podeInstalar = function () { return !!pedidoInstalar; };
+  P.instalar = function () {
+    if (!pedidoInstalar) { P.aviso('No iPhone: toque em Compartilhar › Adicionar à Tela de Início. No Android/computador: menu do navegador › Instalar.'); return; }
+    pedidoInstalar.prompt();
+    pedidoInstalar.userChoice.then(function () { pedidoInstalar = null; P.mudou(); });
+  };
+  P.registrarSW = function () {
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+    navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('service worker', e); });
+  };
+
   // ---------------------------------------------------------------- rotas e casca do painel
   P.registrar = function (nome, mod) { P.modulos[nome] = mod; };
   function rota() {
@@ -284,6 +299,7 @@
     window.addEventListener('offline', P.statusSync);
     P.aoMudar(P.redesenhar);
     P.focarTitulo = false;
+    P.registrarSW();
     rota();
     P.statusSync();
     P.carregarCatalogo();

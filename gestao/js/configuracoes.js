@@ -1,10 +1,10 @@
 // Configurações: dados da clínica, horários do site, Pix e sinal, metas, mensagens automáticas (liga/desliga, texto, prévia
-// e histórico), equipe (convites e comissão), despesas fixas e status do sistema. Tudo é lido e salvo no servidor (precisa de internet).
+// e histórico), equipe (convites e comissão), despesas fixas, situação do sistema (cópia no Drive, agenda Google) e registro de acesso. Tudo é lido e salvo no servidor (precisa de internet).
 (function () {
   'use strict';
   var P = window.CGP, esc = P.esc;
-  var area = null, aba = 'clinica', cfg = null, info = {}, erro = '', historico = null;
-  var ABAS = [['clinica', 'Clínica'], ['horarios', 'Horários'], ['mensagens', 'Mensagens automáticas'], ['equipe', 'Equipe'], ['despesas', 'Despesas fixas'], ['sistema', 'Sistema']];
+  var area = null, aba = 'clinica', cfg = null, info = {}, erro = '', historico = null, st = null, reg = null, regTipo = 'acesso', regBusca = '';
+  var ABAS = [['clinica', 'Clínica'], ['horarios', 'Horários'], ['mensagens', 'Mensagens automáticas'], ['equipe', 'Equipe'], ['despesas', 'Despesas fixas'], ['sistema', 'Sistema'], ['registro', 'Registro de acesso']];
   var GRUPOS = {
     clinica: [
       ['Dados da clínica', ['nomeClinica', 'emailClinica', 'emailAdmin', 'whatsapp', 'endereco']],
@@ -31,8 +31,11 @@
     ['Retorno', ['retorno'], 'msgRetorno'],
     ['Sentimos sua falta (enviada por você, em Relacionamento)', [], 'msgSumida'],
     ['Avisos de estoque para você', ['estoqueAvisos'], ''],
+    ['Resumo do dia para você (às 8h, com a agenda, tarefas e contas do dia)', ['resumoDiario'], ''],
   ];
-  var LIGA = { lembrete72h: '3 dias antes', lembrete24h: '1 dia antes', lembreteDia: 'No dia (de manhã)', posAtendimento: 'Ligado', pesquisa: 'Ligada', aniversario: 'Ligado', retorno: 'Ligado', estoqueAvisos: 'Ligado' };
+  var LIGA = { lembrete72h: '3 dias antes', lembrete24h: '1 dia antes', lembreteDia: 'No dia (de manhã)', posAtendimento: 'Ligado', pesquisa: 'Ligada', aniversario: 'Ligado', retorno: 'Ligado', estoqueAvisos: 'Ligado', resumoDiario: 'Ligado',
+    backupDiario: 'Cópia diária da planilha no Google Drive (guarda as 30 últimas)', agendaGoogle: 'Copiar os atendimentos para a minha agenda Google',
+    agendaBloqueia: 'Meus compromissos da agenda Google bloqueiam os horários do site' };
 
   function valor(k) { var x = (cfg || []).filter(function (c) { return c.chave === k; })[0]; return x ? x.valor : ''; }
   function desc(k) { var x = (cfg || []).filter(function (c) { return c.chave === k; })[0]; return x ? x.descricao : ''; }
@@ -133,24 +136,56 @@
       '<div data-linhas>' + (l.length ? l : [{}]).map(linhaD).join('') + '</div>' +
       '<div class="erro-form" data-erro hidden></div><div class="botoes" style="margin-top:12px"><button type="button" class="bt bt--contorno" data-mais>+ Outra despesa</button><button class="bt" type="submit">Salvar</button></div></form>';
   }
+  function quandoTxt(t) { return t ? P.br(t) + String(t).slice(10) : 'ainda não'; }
+  function liga(k) { return '<label class="marcar"><input type="checkbox" name="' + k + '"' + (valor(k) === 'Sim' ? ' checked' : '') + '><span>' + esc(LIGA[k]) + '</span></label>'; }
   function sistema() {
-    var s = P.sessao() || {}, u = P.ler('cgp-ultima-sync', 0);
-    return '<div class="cartao"><div class="lista-linhas">' +
-      '<div><span style="flex:1">Versão do painel</span><b>' + esc((document.querySelector('.rodape span') || {}).textContent || '') + '</b></div>' +
-      '<div><span style="flex:1">Versão do servidor</span><b>' + esc(info.versaoServidor || '—') + '</b></div>' +
-      '<div><span style="flex:1">Última sincronização</span><b>' + (u ? new Date(u).toLocaleString('pt-BR') : 'ainda não') + '</b></div>' +
-      '<div><span style="flex:1">Alterações esperando envio</span><b>' + P.pendentes() + '</b></div>' +
-      '<div><span style="flex:1">E-mails que ainda dá para enviar hoje</span><b>' + (info.emailsRestantes != null ? info.emailsRestantes : '—') + '</b></div>' +
-      '<div><span style="flex:1">Entrada no painel</span><b>' + (s.soEmail ? '<span class="selo selo--vermelho">Só com o e-mail (sem proteção, temporário)</span>' : 'Senha + código por e-mail') + '</b></div>' +
-      '<div><span style="flex:1">Você entrou como</span><b>' + esc(s.nome || '') + ' (' + esc(s.email || '') + ')</b></div>' +
-      '</div><div class="botoes" style="margin-top:12px"><button class="bt bt--contorno" data-sincronizar>Sincronizar agora</button></div></div>' +
-      '<p class="pequeno suave">Backup diário, Google Agenda e registro de acessos aparecem aqui na próxima etapa.</p>';
+    var s = P.sessao() || {}, u = P.ler('cgp-ultima-sync', 0), x = st || {};
+    var carregando = !st ? '<p class="vazio">Carregando a situação do servidor…</p>' : st.erro ? '<p class="aviso">' + esc(st.erro === 'rede' ? 'Sem internet: a situação precisa de conexão.' : 'Não foi possível carregar a situação.') + '</p>' : '';
+    var linha = function (rot, val) { return '<div><span style="flex:1 1 220px">' + rot + '</span><b>' + val + '</b></div>'; };
+    return '<div class="cartao"><h2>Painel e servidor</h2><div class="lista-linhas">' +
+      linha('Versão do painel', esc((document.querySelector('.rodape span') || {}).textContent || '')) +
+      linha('Versão do servidor', esc(x.versaoServidor || info.versaoServidor || '—')) +
+      linha('Última sincronização', u ? new Date(u).toLocaleString('pt-BR') : 'ainda não') +
+      linha('Alterações esperando envio', String(P.pendentes())) +
+      linha('E-mails que ainda dá para enviar hoje', String(x.emailsRestantes != null ? x.emailsRestantes : info.emailsRestantes != null ? info.emailsRestantes : '—')) +
+      linha('Rotina automática (lembretes, cópias, resumo)', !st || st.erro ? '—' : x.gatilho ? 'ligada · última vez ' + esc(quandoTxt(x.rotinaUltima)) : '<span class="selo selo--vermelho">desligada: rode configurar() no editor</span>') +
+      linha('Entrada no painel', s.soEmail || x.soEmail ? '<span class="selo selo--vermelho">Só com o e-mail (sem proteção, temporário)</span>' : 'Senha + código por e-mail') +
+      linha('Você entrou como', esc(s.nome || '') + ' (' + esc(s.email || '') + ')') +
+      '</div><div class="botoes" style="margin-top:12px"><button class="bt bt--contorno" data-sincronizar>Sincronizar agora</button><button class="bt bt--contorno" data-instalar' + (P.podeInstalar && P.podeInstalar() ? '' : ' hidden') + '>Instalar o painel neste aparelho</button></div>' +
+      (x.erros && x.erros.length ? '<details style="margin-top:12px"><summary>Últimos erros do servidor (' + x.erros.length + ')</summary><div class="lista-linhas">' + x.erros.map(function (e) { return '<div><span class="suave pequeno">' + esc(quandoTxt(e.quando)) + '</span><span>' + esc(e.acao) + ': ' + esc(e.detalhe) + '</span></div>'; }).join('') + '</div></details>' : '') + '</div>' +
+      carregando +
+      '<form class="cartao" data-form-msg="" novalidate><h2>Cópia de segurança</h2><div class="filtros" style="margin:8px 0">' + liga('backupDiario') + '</div>' +
+      (st && !st.erro ? '<div class="lista-linhas">' + linha('Última cópia', x.backupUltimo ? esc(quandoTxt(x.backupUltimo)) : '<span class="selo selo--cinza">nenhuma ainda</span>') +
+        (x.backupErro ? linha('Último erro', '<span class="selo selo--vermelho">' + esc(x.backupErro) + '</span>') : '') +
+        (x.backupPasta ? linha('Pasta (só você vê)', '<a href="' + esc(x.backupPasta) + '" target="_blank" rel="noopener">Abrir no Google Drive</a>') : '') + '</div>' : '') +
+      '<p class="pequeno suave">A cópia é da planilha inteira, todo dia a partir das 8h. Para voltar uma cópia, abra a pasta, escolha o dia e use Arquivo › Fazer uma cópia.</p>' +
+      '<div class="erro-form" data-erro hidden></div><div class="botoes"><button type="button" class="bt bt--contorno" data-backup>Fazer uma cópia agora</button><button class="bt" type="submit">Salvar</button></div></form>' +
+      '<form class="cartao" data-form-msg="" novalidate><h2>Agenda Google</h2><div class="filtros" style="margin:8px 0;flex-direction:column;align-items:flex-start">' + liga('agendaGoogle') + liga('agendaBloqueia') + '</div>' +
+      (st && !st.erro && x.agendaLigada ? '<div class="lista-linhas">' + linha('Última atualização', esc(quandoTxt(x.agendaUltima))) + (x.agendaErro ? linha('Último erro', '<span class="selo selo--vermelho">' + esc(x.agendaErro) + '</span>') : '') + '</div>' : '') +
+      '<p class="pequeno suave">Os atendimentos entram na sua agenda principal do Google (a cada hora ou pelo botão). Compromissos com horário bloqueiam o site; os de dia inteiro não (para folgas, use um bloqueio na Agenda do painel). Na Agenda do painel, os compromissos aparecem em cinza.</p>' +
+      '<div class="erro-form" data-erro hidden></div><div class="botoes"><button type="button" class="bt bt--contorno" data-agenda-agora' + (valor('agendaGoogle') === 'Sim' ? '' : ' disabled') + '>Atualizar a agenda agora</button><button class="bt" type="submit">Salvar</button></div></form>';
   }
+  function registro() {
+    var lista = reg && reg.itens || [], q = P.normal(regBusca);
+    var filtrada = q ? lista.filter(function (r) { return P.normal(Object.keys(r).map(function (k) { return r[k]; }).join(' ')).indexOf(q) >= 0; }) : lista;
+    return '<p class="suave">Toda vez que alguém abre ou muda dados de saúde, fotos ou exporta/apaga dados de uma cliente, fica anotado aqui (quem, quando e o quê). O registro não pode ser apagado pelo painel.</p>' +
+      '<div class="filtros"><button type="button" class="bt ' + (regTipo === 'acesso' ? '' : 'bt--contorno') + ' bt--pequeno" data-reg="acesso" aria-pressed="' + (regTipo === 'acesso') + '">Dados de clientes</button>' +
+      '<button type="button" class="bt ' + (regTipo === 'sistema' ? '' : 'bt--contorno') + ' bt--pequeno" data-reg="sistema" aria-pressed="' + (regTipo === 'sistema') + '">Sistema (entradas e ações)</button>' +
+      '<label class="campo" style="flex:1 1 200px;margin:0"><span class="visually-hidden">Filtrar</span><input type="search" data-reg-busca placeholder="Filtrar por nome, e-mail ou ação" value="' + esc(regBusca) + '"></label></div>' +
+      (!reg ? '<p class="vazio">Carregando…</p>' : reg.erro ? '<p class="aviso">' + esc(reg.erro === 'rede' ? 'Sem internet: o registro precisa de conexão.' : 'Não foi possível carregar.') + '</p>' :
+        '<div class="tabela" tabindex="0" role="region" aria-label="Tabela (arraste para o lado)"><table><thead><tr><th>Quando</th>' + (regTipo === 'acesso' ? '<th>Quem</th><th>O quê</th><th>Cliente</th>' : '<th>Ação</th><th>Detalhe</th>') + '</tr></thead><tbody>' +
+        (filtrada.length ? filtrada.slice(0, 300).map(function (r) {
+          return '<tr><td>' + esc(quandoTxt(r.quando)) + '</td>' + (regTipo === 'acesso' ? '<td>' + esc(P.nomeMembro(r.quem)) + '</td><td>' + esc(r.acao) + (r.detalhe ? ' <span class="suave pequeno">(' + esc(r.detalhe) + ')</span>' : '') + '</td><td>' + (r.clienteId ? '<a href="#clientes/' + encodeURIComponent(r.clienteId) + '">' + esc(r.cliente || r.clienteId) + '</a>' : '') + '</td>' :
+            '<td>' + esc(r.acao) + '</td><td>' + esc(r.detalhe) + '</td>') + '</tr>';
+        }).join('') : '<tr><td colspan="4" class="vazio">Nada encontrado.</td></tr>') + '</tbody></table></div>');
+  }
+  function carregarSistema() { st = null; P.chamar('status').then(function (r) { st = r.ok ? r : { erro: r.erro || 'erro' }; if (area && area.isConnected && aba === 'sistema') desenhar(); }); }
+  function carregarRegistro() { reg = null; P.chamar('registroAcesso', { tipo: regTipo }).then(function (r) { reg = r.ok ? r : { erro: r.erro || 'erro' }; if (area && area.isConnected && aba === 'registro') { desenhar(); var i = area.querySelector('[data-reg-busca]'); if (i && regBusca) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }); }
   function desenhar() {
     var corpo;
     if (erro) corpo = '<p class="aviso">' + esc(erro) + ' <button class="bt bt--link" data-recarregar>Tentar de novo</button></p>';
-    else if (!cfg && aba !== 'equipe') corpo = '<p class="vazio">Carregando…</p>';
-    else corpo = aba === 'mensagens' ? mensagens() : aba === 'equipe' ? equipe() : aba === 'despesas' ? despesas() : aba === 'sistema' ? sistema() : formCampos(aba);
+    else if (!cfg && aba !== 'equipe' && aba !== 'registro') corpo = '<p class="vazio">Carregando…</p>';
+    else corpo = aba === 'mensagens' ? mensagens() : aba === 'equipe' ? equipe() : aba === 'despesas' ? despesas() : aba === 'sistema' ? sistema() : aba === 'registro' ? registro() : formCampos(aba);
     area.innerHTML = '<div class="cabeca"><h1>Configurações</h1></div>' +
       '<div class="abas" role="tablist" aria-label="Partes">' + ABAS.map(function (a) { return '<button type="button" role="tab" data-aba="' + a[0] + '" aria-selected="' + (aba === a[0]) + '">' + a[1] + '</button>'; }).join('') + '</div>' +
       '<div role="tabpanel">' + corpo + '</div>';
@@ -158,10 +193,21 @@
   function ligar() {
     area.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
-      if (b.hasAttribute('data-aba')) { aba = b.getAttribute('data-aba'); history.replaceState(null, '', '#configuracoes/' + aba); desenhar(); area.querySelector('[data-aba="' + aba + '"]').focus(); if (aba === 'equipe') P.carregarEquipe().then(function () { if (area.isConnected && aba === 'equipe') desenhar(); }); }
+      if (b.hasAttribute('data-aba')) { aba = b.getAttribute('data-aba'); history.replaceState(null, '', '#configuracoes/' + aba); desenhar(); area.querySelector('[data-aba="' + aba + '"]').focus(); if (aba === 'equipe') P.carregarEquipe().then(function () { if (area.isConnected && aba === 'equipe') desenhar(); }); if (aba === 'sistema') carregarSistema(); if (aba === 'registro') { carregarRegistro(); P.carregarEquipe(); } }
       else if (b.hasAttribute('data-recarregar')) { carregar(); desenhar(); }
       else if (b.hasAttribute('data-membro')) { var em = b.getAttribute('data-membro'); editarMembro(em ? P.equipe().filter(function (m) { return m.email === em; })[0] : null); }
       else if (b.hasAttribute('data-sincronizar')) { P.sincronizar(); P.aviso('Sincronizando…'); setTimeout(function () { if (area.isConnected && aba === 'sistema') desenhar(); }, 2500); }
+      else if (b.hasAttribute('data-reg')) { regTipo = b.getAttribute('data-reg'); regBusca = ''; desenhar(); carregarRegistro(); }
+      else if (b.hasAttribute('data-instalar')) { P.instalar(); }
+      else if (b.hasAttribute('data-backup') || b.hasAttribute('data-agenda-agora')) {
+        var bk = b.hasAttribute('data-backup');
+        b.disabled = true; b.textContent = bk ? 'Fazendo a cópia…' : 'Atualizando…';
+        P.chamar(bk ? 'backupAgora' : 'agendaAgora').then(function (r) {
+          if (r.ok) P.aviso(bk ? 'Cópia feita. Há ' + r.copias + ' cópia(s) guardada(s).' : 'Agenda Google atualizada: ' + r.criados + ' novo(s), ' + r.alterados + ' alterado(s), ' + r.removidos + ' removido(s).');
+          else P.aviso(r.erro === 'rede' ? 'Sem internet.' : r.erro === 'desligada' ? 'Ligue a agenda Google e salve antes.' : 'Não deu certo: ' + (r.mensagem || r.erro), { erro: true });
+          carregarSistema();
+        });
+      }
       else if (b.hasAttribute('data-historico')) { historico = { carregando: true, mensagens: [] }; b.disabled = true; P.chamar('mensagens').then(function (r) { historico = r.ok ? r : { erro: true }; if (area.isConnected) desenhar(); }); }
       else if (b.hasAttribute('data-mais')) { var box = area.querySelector('[data-linhas]'), tmp = document.createElement('div'); tmp.innerHTML = despesasLinhaVazia(box.children.length); box.appendChild(tmp.firstChild); box.lastChild.querySelector('input').focus(); }
       else if (b.hasAttribute('data-tirar')) { var ln = b.closest('[data-linha]'); if (area.querySelectorAll('[data-linha]').length > 1) ln.remove(); else ln.querySelectorAll('input').forEach(function (i) { i.value = ''; }); }
@@ -176,6 +222,9 @@
         });
       }
     });
+    area.addEventListener('input', function (e) {
+      if (e.target.hasAttribute('data-reg-busca')) { regBusca = e.target.value; var pos = e.target.selectionStart; desenhar(); var i = area.querySelector('[data-reg-busca]'); i.focus(); i.setSelectionRange(pos, pos); }
+    });
     area.addEventListener('submit', function (e) {
       e.preventDefault();
       var f = e.target, v = {};
@@ -185,7 +234,7 @@
       } else if (f.hasAttribute('data-form-msg')) {
         P.$$('input[type=checkbox]', f).forEach(function (i) { var val = i.checked ? 'Sim' : 'Não'; if (val !== valor(i.name)) v[i.name] = val; });
         P.$$('textarea', f).forEach(function (i) { if (i.value.trim() !== valor(i.name)) v[i.name] = i.value.trim(); });
-        salvar(v, f);
+        salvar(v, f, function () { if (aba === 'sistema') { carregarSistema(); desenhar(); } });
       } else if (f.hasAttribute('data-form-despesas')) {
         var l = [], ruim = false;
         P.$$('[data-linha]', f).forEach(function (ln) {
@@ -215,9 +264,11 @@
     titulo: 'Configurações',
     mostrar: function (el, args) {
       if (ABAS.some(function (a) { return a[0] === args[0]; })) aba = args[0];
-      cfg = null; historico = null;
+      cfg = null; historico = null; st = null; reg = null;
       area = document.createElement('div'); area.className = 'modulo'; el.appendChild(area); desenhar(); ligar(); carregar();
       if (aba === 'equipe') P.carregarEquipe().then(function () { if (area.isConnected) desenhar(); });
+      if (aba === 'sistema') carregarSistema();
+      if (aba === 'registro') { carregarRegistro(); P.carregarEquipe(); }
     },
     atualizar: function () { if (aba === 'sistema' || aba === 'equipe') desenhar(); },
   });

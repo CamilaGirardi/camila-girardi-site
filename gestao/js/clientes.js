@@ -103,7 +103,7 @@
     var i = info(c);
     var adm = P.admin(), pcs = P.lista('pacotes').filter(function (k) { return k.clienteId === c.id; });
     var abas = [['resumo', 'Resumo'], ['atendimentos', 'Atendimentos (' + i.ags.length + ')'], ['pacotes', 'Pacotes' + (pcs.length ? ' (' + pcs.length + ')' : '')]].concat(adm ? [['financeiro', 'Financeiro']] : [])
-      .concat([['saude', 'Saúde e anamnese'], ['documentos', 'Documentos']]).concat(adm ? [['historico', 'Histórico'], ['notas', 'Anotações']] : []);
+      .concat([['saude', 'Saúde e anamnese'], ['fotos', 'Fotos'], ['documentos', 'Documentos']]).concat(adm ? [['historico', 'Histórico'], ['notas', 'Anotações']] : []);
     if (!abas.some(function (a) { return a[0] === aba; })) aba = 'resumo';
     var quem = c.indicadoPor && P.lista('clientes').filter(function (x) { return x.id.toUpperCase() === String(c.indicadoPor).toUpperCase() || (x.codigo && x.codigo.toUpperCase() === String(c.indicadoPor).toUpperCase()); })[0];
     var indicou = c.codigo ? P.lista('clientes').filter(function (x) { return x.indicadoPor && String(x.indicadoPor).toUpperCase() === c.codigo.toUpperCase(); }) : [];
@@ -144,6 +144,7 @@
         }).join('') + '</div>' : '<p class="vazio">Nenhum pagamento recebido.</p>') : '');
     }
     else if (aba === 'historico') corpo = historicoHtml(c);
+    else if (aba === 'fotos') corpo = '<p class="aviso-info" style="margin:0 0 8px">As fotos ficam numa pasta privada no Google Drive e cada abertura fica registrada (LGPD). Não ficam guardadas neste aparelho.</p><div data-galeria></div>';
     else corpo = '<form data-notas class="grade-form"><label class="campo inteiro"><span>Anotações (só a equipe vê)</span><textarea name="notas" maxlength="2000" style="min-height:160px">' + esc(c.notas || '') + '</textarea></label><div class="botoes inteiro"><button class="bt" type="submit">Salvar anotações</button></div></form>';
     return '<div class="cartao" style="display:flex;flex-direction:column;gap:16px">' +
       '<button class="bt bt--link voltar-lista" data-voltar style="align-self:flex-start">‹ Voltar à lista</button>' +
@@ -179,7 +180,8 @@
     }).join('') + '</div>' : '<p class="vazio">Nenhum e-mail.</p>') +
       '<h3 style="font-size:.95rem;margin:18px 0 6px">Quem abriu dados de saúde e documentos</h3>' + (hist.acessos.length ? '<div class="lista-linhas">' + hist.acessos.map(function (a) {
         return '<div><b style="min-width:120px">' + esc(P.br(a.quando) + a.quando.slice(10)) + '</b><span style="flex:1 1 160px">' + esc(P.nomeMembro(a.quem)) + ' — ' + esc(a.acao) + '</span></div>';
-      }).join('') + '</div>' : '<p class="vazio">Nenhum acesso registrado.</p>') + '<p class="pequeno suave">O registro de acessos não pode ser editado (LGPD).</p>';
+      }).join('') + '</div>' : '<p class="vazio">Nenhum acesso registrado.</p>') + '<p class="pequeno suave">O registro de acessos não pode ser editado (LGPD).</p>' +
+      '<h3 style="font-size:.95rem;margin:18px 0 6px">Dados pessoais (LGPD)</h3><p class="pequeno suave" style="margin:0 0 8px">Quando a cliente pede uma cópia ou a exclusão dos dados dela.</p><div class="botoes" style="justify-content:flex-start"><button type="button" class="bt bt--contorno bt--pequeno" data-lgpd-exportar>Baixar todos os dados dela</button><button type="button" class="bt bt--contorno bt--pequeno" data-lgpd-apagar>Apagar os dados dela</button></div>';
   }
   function carregarHist(id) {
     if (hist && hist.id === id && hist.carregando) return;
@@ -266,6 +268,7 @@
       '<div class="filtros"><label class="visually-hidden" for="f-interesse">Área de interesse</label><select id="f-interesse" data-interesse style="min-height:36px;border-radius:10px"><option value="">Qualquer interesse</option>' + INTERESSES.map(function (x) { return '<option' + (x === interesse ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>' +
       (P.admin() && ps.length ? '<label class="visually-hidden" for="f-parceira">Atendidas por</label><select id="f-parceira" data-parceira style="min-height:36px;border-radius:10px"><option value="">Atendidas por qualquer uma</option>' + ps.map(function (m) { return '<option value="' + esc(m.email) + '"' + (m.email === parceira ? ' selected' : '') + '>Atendidas por ' + esc(m.nome) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
       '<div data-lista style="display:flex;flex-direction:column;gap:10px">' + lista() + '</div></div><div class="ficha">' + ficha() + '</div></div>';
+    var gal = area.querySelector('[data-galeria]'); if (gal && P.galeriaFotos) P.galeriaFotos(gal, atual);
     area.querySelector('[data-lista]').scrollTop = rol;
   }
   function ligar() {
@@ -304,6 +307,8 @@
       else if (c && b.hasAttribute('data-contrato')) P.abrirDocumento('contrato', c.id, b.getAttribute('data-contrato'));
       else if (c && b.hasAttribute('data-doc')) P.abrirDocumento(b.getAttribute('data-doc'), c.id);
       else if (c && b.hasAttribute('data-recibo')) P.abrirDocumento('recibo', c.id, b.getAttribute('data-recibo'));
+      else if (c && b.hasAttribute('data-lgpd-exportar')) P.exportarCliente(c.id);
+      else if (c && b.hasAttribute('data-lgpd-apagar')) P.apagarCliente(c.id, function () { hist = null; });
       else if (c && b.hasAttribute('data-agendar')) P.novoAgendamento({ clienteId: c.id });
       else if (c && b.hasAttribute('data-editar')) P.novaCliente(c);
       else if (c && b.hasAttribute('data-excluir')) {

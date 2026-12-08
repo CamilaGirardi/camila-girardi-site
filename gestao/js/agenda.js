@@ -1,4 +1,5 @@
-// Agenda: mês, semana e dia; pedidos do site; lembretes de amanhã; novo agendamento.
+// Agenda: mês, semana e dia; pedidos do site; lembretes de amanhã; novo agendamento; compromissos da agenda Google (em cinza);
+// link da pré-anamnese por e-mail ou WhatsApp.
 (function () {
   'use strict';
   var P = window.CGP, esc = P.esc;
@@ -53,6 +54,22 @@
     });
   };
 
+  // pré-anamnese: link novo (vale até o fim do atendimento), por e-mail ou WhatsApp
+  P.preAnamnese = function (id, porEmail) {
+    var a = P.item('agendamentos', id); if (!a) return;
+    if (!navigator.onLine) { P.aviso('Precisa de internet para gerar o link.', { erro: true }); return; }
+    P.chamar('linkAnamnese', { id: id, enviar: !!porEmail }).then(function (r) {
+      if (!r.ok) { P.aviso({ situacao: 'O link só vale para atendimentos que ainda vão acontecer.', semEmail: 'A cliente não tem e-mail cadastrado.', rede: 'Sem conexão com o servidor.' }[r.erro] || P.erroTxt(r.erro), { erro: true }); return; }
+      if (porEmail) { P.aviso(r.enviado ? 'Pré-anamnese enviada para ' + a.email + '.' : 'Não foi possível enviar o e-mail.', { erro: !r.enviado }); return; }
+      var txt = 'Olá, ' + P.primeiroNome(a.nome) + '! Antes do seu atendimento de ' + a.procedimento + ' (' + P.brCurta(a.data) + ' às ' + a.hora + '), responda a pré-anamnese com calma, leva poucos minutos: ' + r.url;
+      var j = P.janela({ titulo: 'Pré-anamnese pelo WhatsApp', estreita: true, html: '<p style="margin:0">O link é só desta cliente, vale uma vez e até o fim do atendimento.</p>' +
+        '<label class="campo"><span>Mensagem</span><textarea rows="5" readonly data-msg>' + esc(txt) + '</textarea></label>' +
+        '<div class="botoes"><button type="button" class="bt bt--contorno" data-copiar>Copiar</button>' + (a.telefone ? '<a class="bt" target="_blank" rel="noopener" href="' + esc(P.whats(a.telefone, txt)) + '">Abrir o WhatsApp</a>' : '') + '</div>' });
+      j.el.querySelector('[data-copiar]').addEventListener('click', function () { var t = j.el.querySelector('[data-msg]'); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand('copy'); } P.aviso('Mensagem copiada.'); });
+      var w = j.el.querySelector('a.bt'); if (w) w.addEventListener('click', function () { j.fechar(); });
+    });
+  };
+
   // detalhes de um agendamento
   P.abrirAgendamento = function (id) {
     var a = P.item('agendamentos', id); if (!a) return;
@@ -84,7 +101,9 @@
       '<div class="botoes" style="justify-content:flex-start">' +
         (a.telefone ? '<a class="bt bt--link" target="_blank" rel="noopener" href="' + esc(P.whats(a.telefone, P.textoLembrete(a))) + '">Lembrar pelo WhatsApp</a>' : '') +
         (a.clienteId && P.item('clientes', a.clienteId) ? '<a class="bt bt--link" href="#clientes/' + encodeURIComponent(a.clienteId) + '">Ver ficha da cliente</a>' : '') +
+        (['Pendente', 'Aguardando sinal', 'Confirmado'].indexOf(a.status) >= 0 && a.data >= P.hoje() ? (a.email ? '<button type="button" class="bt bt--link" data-anam="email">Pré-anamnese por e-mail</button>' : '') + '<button type="button" class="bt bt--link" data-anam="whats">Pré-anamnese pelo WhatsApp</button>' : '') +
       '</div>' });
+    P.$$('[data-anam]', j.el).forEach(function (b) { b.addEventListener('click', function () { j.fechar(); P.preAnamnese(id, b.getAttribute('data-anam') === 'email'); }); });
     P.$$('[data-op]', j.el).forEach(function (b) { b.addEventListener('click', function () { j.fechar(); P.acaoAg(id, b.getAttribute('data-op')); }); });
     var ed = j.el.querySelector('[data-editar-ag]'); if (ed) ed.addEventListener('click', function () { j.fechar(); editarAg(id); });
     P.$$('a.bt', j.el).forEach(function (x) { x.addEventListener('click', function () { j.fechar(); }); });
@@ -201,15 +220,46 @@
       (a.status !== 'Confirmado' ? '<span>' + esc(a.status) + '</span>' : (a.presenca === 'Confirmada' ? '<span>✓ presença</span>' : '')) + '</button>';
   }
   function doDia(s) { return P.agendamentos(function (a) { return a.data === s && P.ocupa(a); }); }
+  // compromissos da agenda Google (só a dona, com a agenda ligada nas Configurações)
+  var google = { chave: '', eventos: [], erro: '' };
+  function googleLigada() { return P.admin() && !!(P.catalogo().config || {}).agendaGoogle; }
+  function periodo() {
+    if (vista === 'dia') return [foco, foco];
+    if (vista === 'semana') { var i = inicioSemana(foco); return [i, P.somarDias(i, 6)]; }
+    var d = P.dataDe(foco); d.setDate(1); var i2 = inicioSemana(P.iso(d)); return [i2, P.somarDias(i2, 41)];
+  }
+  function carregarGoogle() {
+    if (!googleLigada() || !navigator.onLine) return;
+    var p = periodo(), chave = p.join('|');
+    if (google.chave === chave) return;
+    google = { chave: chave, eventos: [], erro: '', carregando: true };
+    P.chamar('eventosGoogle', { inicio: p[0], fim: p[1] }).then(function (r) {
+      if (google.chave !== chave) return;
+      google = { chave: chave, eventos: r.ok ? r.eventos || [] : [], erro: r.ok ? '' : (r.mensagem || r.erro || 'erro') };
+      if (area && area.isConnected) desenhar();
+    });
+  }
+  function googleDoDia(s) { return google.eventos.filter(function (e) { return e.data <= s && e.ate >= s; }); }
+  function eventoGoogle(e, i) {
+    return '<button type="button" class="ev ev--google" data-google="' + i + '"><b>' + (e.diaTodo ? 'Dia inteiro' : esc(e.inicio) + '–' + esc(e.fim)) + '</b><span>' + esc(e.titulo) + '</span><span>Agenda Google</span></button>';
+  }
+  function verGoogle(i) {
+    var e = google.eventos[i]; if (!e) return;
+    var p = e.data.split('-');
+    var j = P.janela({ titulo: e.titulo, estreita: true, html: '<p style="margin:0">' + P.SEMANA_LONGA[P.dataDe(e.data).getDay()] + ', ' + P.br(e.data) + (e.diaTodo ? (e.ate !== e.data ? ' a ' + P.br(e.ate) : '') + ' · dia inteiro' : ' · ' + esc(e.inicio) + ' às ' + esc(e.fim)) + '</p>' +
+      '<p class="suave pequeno" style="margin:0">' + (e.bloqueia ? 'Este compromisso bloqueia os horários do site.' : e.diaTodo ? 'Compromissos de dia inteiro não bloqueiam o site. Para fechar o dia, crie um bloqueio.' : 'Os compromissos não estão bloqueando o site (veja Configurações › Sistema).') + '</p>' +
+      '<div class="botoes"><a class="bt" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r/day/' + p[0] + '/' + +p[1] + '/' + +p[2] + '">Ver na agenda Google</a></div>' });
+    j.el.querySelector('a.bt').addEventListener('click', function () { j.fechar(); });
+  }
 
   function semana() {
     var ini = inicioSemana(foco), dias = [], h = P.hoje();
     for (var i = 0; i < 6; i++) dias.push(P.somarDias(ini, i));
     if (doDia(P.somarDias(ini, 6)).length) dias.push(P.somarDias(ini, 6));
     return '<div class="cartao calendario"><div class="semana" style="--dias:' + dias.length + '">' + dias.map(function (s) {
-      var d = P.dataDe(s), ev = doDia(s);
+      var d = P.dataDe(s), ev = doDia(s), gg = googleDoDia(s);
       return '<div class="dia"><button type="button" class="dia-cab' + (s === h ? ' hoje' : '') + '" data-dia="' + s + '"><span>' + P.SEMANA[d.getDay()] + '</span><strong>' + d.getDate() + '</strong><span class="visually-hidden"> de ' + P.MESES[d.getMonth()] + '</span></button>' +
-        '<div class="eventos">' + (ev.length ? ev.map(evento).join('') : '<span class="vazio pequeno">Livre</span>') + '</div></div>';
+        '<div class="eventos">' + (ev.length || gg.length ? ev.map(evento).join('') + gg.map(function (e) { return eventoGoogle(e, google.eventos.indexOf(e)); }).join('') : '<span class="vazio pequeno">Livre</span>') + '</div></div>';
     }).join('') + '</div></div>';
   }
   function mes() {
@@ -218,16 +268,18 @@
     for (var i = 0; i < 42; i++) {
       var s = P.somarDias(ini, i), dd = P.dataDe(s);
       if (i === 35 && dd.getMonth() !== m) break;
-      var ev = doDia(s), conf = ev.filter(function (a) { return a.status !== 'Pendente' && a.status !== 'Aguardando sinal'; }).length, pend = ev.length - conf;
+      var ev = doDia(s), conf = ev.filter(function (a) { return a.status !== 'Pendente' && a.status !== 'Aguardando sinal'; }).length, pend = ev.length - conf, ng = googleDoDia(s).length;
       html += '<button type="button" class="d' + (dd.getMonth() !== m ? ' fora' : '') + (s === h ? ' hoje' : '') + '" data-dia="' + s + '"><span class="n">' + dd.getDate() + '<span class="visually-hidden"> de ' + P.MESES[dd.getMonth()] + (ev.length ? '' : ', livre') + '</span></span>' +
-        (conf ? '<span class="q">' + conf + ' agend.</span>' : '') + (pend ? '<span class="q p">' + pend + ' pedido' + (pend > 1 ? 's' : '') + '</span>' : '') + '</button>';
+        (conf ? '<span class="q">' + conf + ' agend.</span>' : '') + (pend ? '<span class="q p">' + pend + ' pedido' + (pend > 1 ? 's' : '') + '</span>' : '') + (ng ? '<span class="q g">' + ng + ' Google</span>' : '') + '</button>';
     }
     return '<div class="cartao calendario"><div class="mes">' + html + '</div></div>';
   }
   function dia() {
-    var ev = P.agendamentos(function (a) { return a.data === foco; });
+    var ev = P.agendamentos(function (a) { return a.data === foco; }), gg = googleDoDia(foco);
+    var linhas = ev.map(function (a) { return { h: a.hora, html: '<div>' + evento(a) + '</div>' }; }).concat(gg.map(function (e) { return { h: e.diaTodo ? '00:00' : e.inicio, html: '<div>' + eventoGoogle(e, google.eventos.indexOf(e)) + '</div>' }; }))
+      .sort(function (x, y) { return x.h < y.h ? -1 : x.h > y.h ? 1 : 0; });
     return '<div class="cartao dia-lista"><h2 style="margin-bottom:12px">' + P.SEMANA_LONGA[P.dataDe(foco).getDay()] + ', ' + P.br(foco) + '</h2>' +
-      (ev.length ? '<div class="lista-linhas">' + ev.map(function (a) { return '<div>' + evento(a) + '</div>'; }).join('') + '</div>' : '<p class="vazio">Nenhum atendimento neste dia.</p>') +
+      (linhas.length ? '<div class="lista-linhas">' + linhas.map(function (x) { return x.html; }).join('') + '</div>' : '<p class="vazio">Nenhum atendimento neste dia.</p>') +
       (P.admin() ? '<div class="botoes" style="margin-top:12px"><button class="bt bt--contorno bt--pequeno" type="button" data-novo-dia>+ Agendar neste dia</button></div>' : '') + '</div>';
   }
   function titulo() {
@@ -254,7 +306,7 @@
     area.innerHTML = '<div class="cabeca"><h1>' + (P.admin() ? 'Agenda' : 'Minha agenda') + '</h1><div class="acoes">' + (P.admin() ? '<button class="bt" type="button" data-novo>+ Novo agendamento</button>' : '') + '</div></div>' +
       '<div class="cabeca"><div class="acoes" style="align-items:center"><button class="bt bt--contorno bt--pequeno" data-nav="-1" aria-label="Anterior">‹</button><button class="bt bt--contorno bt--pequeno" data-nav="0">Hoje</button><button class="bt bt--contorno bt--pequeno" data-nav="1" aria-label="Próximo">›</button><h2 style="font-size:1.1rem;margin-left:6px" aria-live="polite">' + titulo() + '</h2></div>' +
       '<div class="segmentos" role="group" aria-label="Visualização">' + [['mes', 'Mês'], ['semana', 'Semana'], ['dia', 'Dia']].map(function (v) { return '<button type="button" data-vista="' + v[0] + '" aria-pressed="' + (vista === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</div></div>' +
-      '<div class="legenda" aria-label="Legenda"><span><i style="background:var(--marrom)"></i>Confirmado</span><span><i style="border:2px dashed #9A6B12"></i>Pedido / aguardando sinal</span><span><i style="background:#E3EFE6"></i>Realizado</span><span><i style="background:#FBE6E1"></i>Faltou</span></div>' +
+      '<div class="legenda" aria-label="Legenda"><span><i style="background:var(--marrom)"></i>Confirmado</span><span><i style="border:2px dashed #9A6B12"></i>Pedido / aguardando sinal</span><span><i style="background:#E3EFE6"></i>Realizado</span><span><i style="background:#FBE6E1"></i>Faltou</span>' + (googleLigada() ? '<span><i style="background:#ECEAE8;border:1px solid #CFC8C2"></i>Agenda Google' + (google.erro ? ' (não carregou)' : google.carregando ? ' (carregando…)' : '') + '</span>' : '') + '</div>' +
       '<div class="colunas"><div class="larga">' + (vista === 'mes' ? mes() : vista === 'dia' ? dia() : semana()) + '</div><div class="estreita">' + lateral() + '</div></div>';
   }
   function ligar() {
@@ -263,6 +315,7 @@
       if (b.hasAttribute('data-novo')) P.novoAgendamento({ data: vista === 'dia' ? foco : P.hoje() });
       else if (b.hasAttribute('data-novo-dia')) P.novoAgendamento({ data: foco });
       else if (b.hasAttribute('data-ag')) P.abrirAgendamento(b.getAttribute('data-ag'));
+      else if (b.hasAttribute('data-google')) verGoogle(+b.getAttribute('data-google'));
       else if (b.hasAttribute('data-confirmar')) P.acaoAg(b.getAttribute('data-confirmar'), 'confirmar');
       else if (b.hasAttribute('data-dia')) { foco = b.getAttribute('data-dia'); vista = 'dia'; ir(); }
       else if (b.hasAttribute('data-vista')) { vista = b.getAttribute('data-vista'); ir(); }
@@ -273,7 +326,7 @@
       }
     });
   }
-  function ir() { history.replaceState(null, '', '#agenda/' + vista + '/' + foco); desenhar(); }
+  function ir() { history.replaceState(null, '', '#agenda/' + vista + '/' + foco); desenhar(); carregarGoogle(); }
 
   P.registrar('agenda', {
     titulo: 'Agenda', parceira: true,
@@ -281,8 +334,9 @@
       area = document.createElement('div'); area.className = 'modulo'; el.appendChild(area);
       if (['mes', 'semana', 'dia'].indexOf(args[0]) >= 0) vista = args[0];
       foco = /^\d{4}-\d{2}-\d{2}$/.test(args[1] || '') ? args[1] : (foco || P.hoje());
-      desenhar(); ligar();
+      google.chave = '';
+      desenhar(); ligar(); carregarGoogle();
     },
-    atualizar: function () { desenhar(); },
+    atualizar: function () { desenhar(); carregarGoogle(); },
   });
 })();

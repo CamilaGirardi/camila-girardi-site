@@ -1,8 +1,21 @@
-// Início: números do dia e do mês, próximos atendimentos, pedidos do site, tarefas e alertas.
+// Início: números do dia e do mês, próximos atendimentos, pedidos do site, tarefas, alertas e pendências do servidor
+// (pré-anamneses para revisar ou que faltam, pedidos LGPD, cópia de segurança atrasada).
 (function () {
   'use strict';
   var P = window.CGP, esc = P.esc;
-  var area = null;
+  var area = null, pend = null;
+  function carregarPend() {
+    if (!navigator.onLine) return;
+    P.chamar('pendencias').then(function (r) { if (!r.ok) return; pend = r; if (area && area.isConnected) desenhar(); });
+  }
+  function pendencias() {
+    var out = [], p = pend; if (!p) return out;
+    (p.revisar || []).forEach(function (a) { out.push('<div><span class="selo selo--amarelo">Pré-anamnese</span><span style="flex:1">' + esc(a.nome) + ' respondeu · atendimento ' + P.brCurta(a.data) + ' ' + esc(a.hora) + ' — falta revisar</span><a class="bt bt--link" href="#atendimento/' + encodeURIComponent(a.id) + '">Revisar</a></div>'); });
+    (p.semAnamnese || []).forEach(function (a) { out.push('<div><span class="selo">Pré-anamnese</span><span style="flex:1">' + esc(a.nome) + ' ainda não respondeu · ' + P.brCurta(a.data) + ' ' + esc(a.hora) + '</span><button class="bt bt--link" data-anam="' + esc(a.id) + '">Enviar pelo WhatsApp</button></div>'); });
+    if (p.lgpd && p.lgpd.abertos) out.push('<div><span class="selo selo--vermelho">LGPD</span><span style="flex:1">' + p.lgpd.abertos + ' pedido(s) sobre dados pessoais em aberto' + (p.lgpd.prazo ? ' · prazo ' + P.brCurta(p.lgpd.prazo) : '') + '</span><a class="bt bt--link" href="#lgpd">Responder</a></div>');
+    if (p.backup && p.backup.atrasado) out.push('<div><span class="selo selo--vermelho">Cópia</span><span style="flex:1">A cópia de segurança não roda há mais de 2 dias' + (p.backup.ultimo ? ' (última ' + P.brCurta(p.backup.ultimo) + ')' : '') + '</span><a class="bt bt--link" href="#configuracoes/sistema">Ver</a></div>');
+    return out;
+  }
 
   P.vencido = function (f) { return f.status === 'Pendente' && (f.vencimento || f.data) < P.hoje(); };
   function nums() {
@@ -18,6 +31,7 @@
   }
   function alertas() {
     var out = [], h = P.hoje(), fin = P.lista('financeiro');
+    out = out.concat(pendencias());
     if ((P.sessao() || {}).soEmail) out.push('<div><span class="selo selo--vermelho">Segurança</span><span style="flex:1">O painel está entrando só com o e-mail, sem senha (temporário). Quem souber o e-mail entra.</span></div>');
     var venc = fin.filter(P.vencido);
     if (venc.length) out.push('<div><span class="selo selo--vermelho">Financeiro</span><span style="flex:1">' + venc.length + ' conta(s) vencida(s) · ' + P.moeda(venc.reduce(function (s, f) { return s + Number(f.valor || 0); }, 0)) + '</span><a class="bt bt--link" href="#financeiro/receber">Ver</a></div>');
@@ -71,6 +85,7 @@
         '<div class="cartao"><h2>Hoje e amanhã</h2><div class="lista-linhas">' + (prox.length ? prox.map(linhaAg).join('') : '<p class="vazio">Nenhum atendimento hoje nem amanhã.</p>') + '</div></div>' +
         (!adm ? '' : '<div class="cartao"><h2>Pedidos do site</h2><div class="lista-linhas">' + (n.pedidos.length ? n.pedidos.map(function (a) { return linhaAg(a).replace('<button class="bt bt--link"', '<button class="bt bt--verde bt--pequeno" data-confirmar="' + esc(a.id) + '">Confirmar</button><button class="bt bt--link"'); }).join('') : '<p class="vazio">Nenhum pedido esperando.</p>') + '</div></div>') +
       '</div><div class="estreita">' +
+        (!adm && pendencias().length ? '<div class="cartao"><h2>Pendências</h2><div class="lista-linhas">' + pendencias().join('') + '</div></div>' : '') +
         (adm ? metas() + '<div class="cartao"><h2>Alertas</h2><div class="lista-linhas">' + (al.length ? al.join('') : '<p class="vazio">Tudo em dia.</p>') + '</div></div>' : '') +
         '<div class="cartao"><h2>Tarefas</h2><form data-tarefa style="display:flex;gap:8px;margin:10px 0 4px"><label class="visually-hidden" for="nova-tarefa">Nova tarefa</label><input id="nova-tarefa" name="titulo" maxlength="160" placeholder="Nova tarefa…" style="flex:1;min-width:0;min-height:44px;border:1px solid #D9C6B9;border-radius:12px;padding:0 12px;font-size:1rem"><button class="bt bt--pequeno" type="submit">Adicionar</button></form><div class="lista-linhas" data-tarefas>' + tarefas() + '</div></div>' +
       '</div></div>';
@@ -79,6 +94,7 @@
     area.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.hasAttribute('data-ag')) P.abrirAgendamento(b.getAttribute('data-ag'));
+      else if (b.hasAttribute('data-anam')) P.preAnamnese(b.getAttribute('data-anam'), false);
       else if (b.hasAttribute('data-confirmar')) P.acaoAg(b.getAttribute('data-confirmar'), 'confirmar');
       else if (b.hasAttribute('data-novo-ag')) P.novoAgendamento({});
       else if (b.hasAttribute('data-nova-cli')) P.novaCliente().then(function (c) { if (c) P.ir('clientes/' + c.id); });
@@ -101,7 +117,7 @@
   }
   P.registrar('inicio', {
     titulo: 'Início', parceira: true,
-    mostrar: function (el) { area = document.createElement('div'); area.className = 'modulo'; el.appendChild(area); desenhar(); ligar(); },
+    mostrar: function (el) { area = document.createElement('div'); area.className = 'modulo'; el.appendChild(area); desenhar(); ligar(); carregarPend(); },
     atualizar: function () {
       // não redesenha enquanto se digita uma tarefa
       var foco = document.activeElement, txt = foco && foco.id === 'nova-tarefa' ? foco.value : null;
