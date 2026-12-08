@@ -2,8 +2,8 @@
 (function () {
   'use strict';
   var CG = window.CG || {};
-  var P = window.CGP = { modulos: {}, colecoes: ['clientes', 'agendamentos', 'financeiro', 'tarefas'] };
-  var K = { sessao: 'cgp-sessao', aparelho: 'cgp-aparelho', dados: 'cgp-dados', pend: 'cgp-pendentes', desde: 'cgp-desde', cat: 'cgp-catalogo', ultima: 'cgp-ultima-sync' };
+  var P = window.CGP = { modulos: {}, colecoes: ['clientes', 'agendamentos', 'financeiro', 'tarefas', 'procedimentos', 'estoque', 'movimentos', 'pacotes'] };
+  var K = { fila: 'cgp-fila', equipe: 'cgp-equipe', sessao: 'cgp-sessao', aparelho: 'cgp-aparelho', dados: 'cgp-dados', pend: 'cgp-pendentes', desde: 'cgp-desde', cat: 'cgp-catalogo', ultima: 'cgp-ultima-sync' };
 
   // ---------------------------------------------------------------- utilidades
   function ler(k, padrao) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : padrao; } catch (e) { return padrao; } }
@@ -49,7 +49,7 @@
   P.sair = function (expirou) {
     if (!expirou && P.pendentes && P.pendentes() && !confirm('Há alterações que ainda não chegaram ao servidor. Sair mesmo assim? Elas serão perdidas.')) return;
     localStorage.removeItem(K.sessao);
-    if (!expirou) [K.dados, K.pend, K.desde, K.cat, K.ultima].forEach(function (k) { localStorage.removeItem(k); });
+    if (!expirou) [K.dados, K.pend, K.desde, K.cat, K.ultima, K.fila, K.equipe].forEach(function (k) { localStorage.removeItem(k); });
     location.href = './' + (expirou ? '?expirou=1' : '?saiu=1');
   };
 
@@ -59,11 +59,17 @@
   function persistir() { gravar(K.dados, dados); gravar(K.pend, pend); }
   P.lista = function (col) { return Object.keys(dados[col]).map(function (k) { return dados[col][k]; }).filter(function (x) { return !x.deletedAt; }); };
   P.item = function (col, id) { var x = dados[col][id]; return x && !x.deletedAt ? x : null; };
-  P.pendentes = function () { return P.colecoes.reduce(function (n, c) { return n + Object.keys(pend[c]).length; }, 0); };
+  var fila = ler(K.fila, []);
+  P.pendentes = function () { return P.colecoes.reduce(function (n, c) { return n + Object.keys(pend[c]).length; }, 0) + fila.length; };
+  // ações que precisam do servidor e podem esperar a internet (ex.: concluir atendimento)
+  P.enfileirar = function (op, dados) { fila.push({ chave: P.novoId('Q'), op: op, dados: dados }); gravar(K.fila, fila); P.mudou(); agendarSync(); };
+  P.naFila = function (op, id) { return fila.some(function (a) { return a.op === op && a.dados && a.dados.id === id; }); };
+  P.papel = function () { var s = P.sessao(); return (s && s.papel) || 'admin'; };
+  P.admin = function () { return P.papel() === 'admin'; };
   // grava no aparelho e marca para enviar
   P.salvar = function (col, item, silencioso) {
     item = Object.assign({}, item);
-    if (!item.id) item.id = P.novoId({ clientes: 'C', agendamentos: 'A', financeiro: 'F', tarefas: 'T' }[col]);
+    if (!item.id) item.id = P.novoId({ clientes: 'C', agendamentos: 'A', financeiro: 'F', tarefas: 'T', estoque: 'E', movimentos: 'M', pacotes: 'K' }[col]);
     if (!item.criadoEm) item.criadoEm = P.agoraTxt();
     item.updatedAt = Math.max(Date.now(), (Number(item.updatedAt) || 0) + 1);
     dados[col][item.id] = item; pend[col][item.id] = item;
@@ -94,13 +100,18 @@
     if (sincronizando) { deNovo = true; return Promise.resolve(); }
     if (!navigator.onLine || !P.sessao()) { P.statusSync(); return Promise.resolve(); }
     sincronizando = true; P.statusSync();
-    var envio = {}, enviados = {};
+    var envio = {}, enviados = {}, acoes = fila.slice();
     P.colecoes.forEach(function (c) { envio[c] = Object.keys(pend[c]).map(function (k) { enviados[c + '|' + k] = pend[c][k].updatedAt; return pend[c][k]; }); });
-    return P.chamar('sync', { desde: ler(K.desde, 0), mudancas: envio }).then(function (r) {
+    return P.chamar('sync', { desde: ler(K.desde, 0), mudancas: envio, acoes: acoes }).then(function (r) {
       sincronizando = false;
       if (!r.ok) { status(r.erro === 'rede' ? 'Sem conexão com o servidor · tentando de novo' : 'Erro ao sincronizar', r.erro === 'rede' ? 'offline' : 'erro'); setTimeout(P.sincronizar, 30000); return; }
       // o que foi enviado e não mudou desde então sai da fila
       Object.keys(enviados).forEach(function (k) { var p = k.split('|'); if (pend[p[0]][p[1]] && pend[p[0]][p[1]].updatedAt === enviados[k]) delete pend[p[0]][p[1]]; });
+      (r.resultados || []).forEach(function (x) {
+        fila = fila.filter(function (a) { return a.chave !== x.chave; });
+        P.aviso(x.ok ? (x.mensagem || 'Ação concluída no servidor.') : 'Uma ação guardada não foi aceita: ' + P.erroTxt(x.erro), { erro: !x.ok });
+      });
+      gravar(K.fila, fila);
       (r.rejeitados || []).forEach(function (x) { if (pend[x.col]) delete pend[x.col][x.id]; P.aviso('Uma alteração não foi aceita pelo servidor (' + x.erro + ').', { erro: true }); });
       P.colecoes.forEach(function (c) {
         (r.dados && r.dados[c] || []).forEach(function (it) {
@@ -115,6 +126,9 @@
       if (deNovo || P.pendentes()) { deNovo = false; agendarSync(); }
     });
   };
+  P.equipe = function () { return ler(K.equipe, []); };
+  P.carregarEquipe = function () { if (!P.admin()) return Promise.resolve(); return P.chamar('equipe').then(function (r) { if (r.ok) gravar(K.equipe, r.equipe); return r; }); };
+  P.nomeMembro = function (email) { var m = P.equipe().filter(function (x) { return x.email === email; })[0]; return m ? m.nome : (email || ''); };
   P.catalogo = function () { return ler(K.cat, { procedimentos: [], config: {} }); };
   P.carregarCatalogo = function () {
     return P.chamar('catalogo').then(function (r) { if (r.ok) { gravar(K.cat, { procedimentos: r.procedimentos, config: r.config }); P.mudou(); } });
@@ -152,7 +166,7 @@
   // ---------------------------------------------------------------- janelas
   var ultimoFoco = null;
   P.janela = function (o) {
-    ultimoFoco = document.activeElement;
+    var ultimoFoco = document.activeElement;
     var f = document.createElement('div'); f.className = 'fundo';
     f.innerHTML = '<div class="janela' + (o.estreita ? ' estreita' : '') + '" role="dialog" aria-modal="true" aria-labelledby="janela-titulo">' +
       '<button type="button" class="fechar" aria-label="Fechar">×</button><h2 id="janela-titulo" style="font-size:1.25rem">' + P.esc(o.titulo) + '</h2>' + (o.html || '') + '</div>';
@@ -160,6 +174,7 @@
     var j = f.firstChild;
     function fechar() { f.remove(); document.removeEventListener('keydown', tecla); if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus(); }
     function tecla(e) {
+      var fundos = document.querySelectorAll('.fundo'); if (fundos[fundos.length - 1] !== f) return; // janela de cima responde
       if (e.key === 'Escape') fechar();
       if (e.key === 'Tab') { var focaveis = P.$$('button, [href], input, select, textarea', j).filter(function (x) { return !x.disabled && x.offsetParent !== null; }); if (!focaveis.length) return; var a = focaveis[0], z = focaveis[focaveis.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
     }
@@ -192,7 +207,8 @@
         '<label class="campo"><span>CPF</span><input name="cpf" inputmode="numeric" maxlength="14" value="' + P.esc(pre.cpf || '') + '"></label>' +
         '<label class="campo"><span>Nascimento</span><input name="nascimento" type="date" value="' + P.esc(pre.nascimento || '') + '"></label>' +
         '<label class="campo"><span>Área de interesse</span><select name="interesses">' + ['', 'Facial', 'Injetáveis', 'Tecnologias', 'Corporal', 'Capilar'].map(function (x) { return '<option' + (x === (pre.interesses || '') ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
-        '<label class="campo"><span>Como conheceu / quem indicou</span><input name="indicacao" maxlength="120" value="' + P.esc(pre.indicacao || '') + '"></label>' +
+        '<label class="campo"><span>Como conheceu</span><input name="indicacao" maxlength="120" value="' + P.esc(pre.indicacao || '') + '"></label>' +
+        (P.admin() ? '<label class="campo"><span>Quem indicou (cliente)</span><select name="indicadoPor"><option value="">—</option>' + P.lista('clientes').filter(function (x) { return x.id !== pre.id; }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); }).map(function (x) { var v = x.codigo || x.id; return '<option value="' + P.esc(v) + '"' + (pre.indicadoPor && String(pre.indicadoPor).toUpperCase() === v.toUpperCase() ? ' selected' : '') + '>' + P.esc(x.nome) + '</option>'; }).join('') + '</select></label>' : '') +
         '<label class="campo inteiro"><span>Endereço</span><input name="endereco" maxlength="200" value="' + P.esc(pre.endereco || '') + '"></label>' +
         '<label class="campo inteiro"><span>Observações</span><textarea name="notas" maxlength="2000">' + P.esc(pre.notas || '') + '</textarea></label>' +
         '<div class="erro-form inteiro" data-erro hidden></div>' +
@@ -213,11 +229,30 @@
     });
   };
 
+  // ---------------------------------------------------------------- busca geral (Ctrl+K)
+  P.busca = function () {
+    var j = P.janela({ titulo: 'Buscar', html: '<label class="campo"><span>Cliente, agendamento, lançamento ou página</span><input type="search" data-q autocomplete="off" placeholder="Digite para buscar…"></label><div class="lista-linhas" data-res aria-live="polite"></div><p class="suave pequeno" style="margin:0">Atalho: Ctrl+K</p>' });
+    var q = j.el.querySelector('[data-q]'), res = j.el.querySelector('[data-res]');
+    function linha(rot, txt, sub, href) { return '<div><a class="bt bt--link" style="padding:0;text-align:left;white-space:normal" href="' + P.esc(href) + '" data-ir>' + P.esc(txt) + '</a><span class="selo">' + rot + '</span>' + (sub ? '<span class="suave pequeno">' + P.esc(sub) + '</span>' : '') + '</div>'; }
+    function buscar() {
+      var t = P.normal(q.value), d = P.soDigitos(q.value), out = [];
+      if (t.length < 2) { res.innerHTML = ''; return; }
+      P.$$('.menu a.item').forEach(function (a) { if (!a.hidden && P.normal(a.textContent).indexOf(t) >= 0) out.push(linha('Página', a.textContent.trim(), '', a.getAttribute('href'))); });
+      P.lista('clientes').forEach(function (c) { if (P.normal(c.nome).indexOf(t) >= 0 || (d.length >= 4 && P.soDigitos(String(c.telefone || '') + String(c.cpf || '')).indexOf(d) >= 0) || P.normal(c.email).indexOf(t) >= 0) out.push(linha('Cliente', c.nome, P.telefoneBr(c.telefone), '#clientes/' + encodeURIComponent(c.id))); });
+      P.lista('agendamentos').forEach(function (a) { if (P.normal(a.nome + ' ' + a.procedimento).indexOf(t) >= 0) out.push(linha('Agenda', a.nome + ' · ' + a.procedimento, P.br(a.data) + ' ' + a.hora + ' · ' + a.status, '#agenda/dia/' + a.data)); });
+      P.lista('financeiro').forEach(function (f) { if (P.normal(f.descricao).indexOf(t) >= 0) out.push(linha('Financeiro', f.descricao, P.br(f.data) + ' · ' + P.moeda(f.valor), '#financeiro/lancamentos')); });
+      res.innerHTML = out.length ? out.slice(0, 30).join('') : '<p class="vazio">Nada encontrado.</p>';
+    }
+    q.addEventListener('input', buscar);
+    res.addEventListener('click', function (e) { if (e.target.closest('[data-ir]')) j.fechar(); });
+    q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var a = res.querySelector('[data-ir]'); if (a) { e.preventDefault(); a.click(); } } });
+  };
+
   // ---------------------------------------------------------------- rotas e casca do painel
   P.registrar = function (nome, mod) { P.modulos[nome] = mod; };
   function rota() {
     var h = (location.hash || '#inicio').slice(1).split('/');
-    var nome = P.modulos[h[0]] ? h[0] : 'inicio';
+    var nome = P.modulos[h[0]] && (P.admin() || P.modulos[h[0]].parceira) ? h[0] : 'inicio';
     P.$$('.menu a.item').forEach(function (a) { if (a.getAttribute('href') === '#' + nome) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.querySelector('.app').classList.remove('menu-aberto');
     var area = P.$('[data-conteudo]');
@@ -238,6 +273,9 @@
     P.$('[data-usuario]').textContent = P.iniciais(s.nome);
     P.$('[data-usuario]').title = s.nome + ' (' + s.email + ')';
     P.$('[data-sair]').addEventListener('click', function () { P.sair(); });
+    if (!P.admin()) P.$$('.menu a.item').forEach(function (a) { var m = P.modulos[a.getAttribute('href').slice(1)]; if (!m || !m.parceira) a.hidden = true; });
+    P.$$('[data-buscar]').forEach(function (b) { b.addEventListener('click', P.busca); });
+    document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); P.busca(); } });
     P.$('[data-abrir-menu]').addEventListener('click', function () { document.querySelector('.app').classList.toggle('menu-aberto'); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelector('.app').classList.remove('menu-aberto'); });
     document.querySelector('.app').addEventListener('click', function (e) { if (e.target === document.querySelector('.app')) document.querySelector('.app').classList.remove('menu-aberto'); });
@@ -249,6 +287,7 @@
     rota();
     P.statusSync();
     P.carregarCatalogo();
+    P.carregarEquipe();
     P.sincronizar();
     setInterval(function () { if (document.visibilityState === 'visible') P.sincronizar(); }, 60000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') P.sincronizar(); });

@@ -7,6 +7,9 @@ if (!S.temCodigo()) { console.log('FALHA  código do servidor não encontrado em
 const C = S.CLINICA;
 const SENHA = 'Clinica2026segura';
 
+// hora das alterações vinda do aparelho: perto do relógio simulado (07/12/2026), sempre crescente
+let tique = 0;
+const agoraAp = () => Date.parse('2026-12-07T12:00:00Z') + (tique += 1000);
 function bloco(titulo, fn) {
   console.log(titulo);
   try { fn(); } catch (e) { verificar(false, 'erro inesperado: ' + (e.stack || e).toString().split('\n').slice(0, 3).join(' | ')); }
@@ -102,7 +105,7 @@ bloco('Sincronização', () => {
   verificar(r.ok && r.dados.agendamentos.length === 1 && r.dados.clientes.length === 1, 'primeira sincronização traz o que veio do site');
   const desde = r.agora;
   g.avancar(1);
-  const t0 = Date.now();
+  const t0 = agoraAp();
   const cli = { id: 'CTESTE01', nome: 'Ana Painel', telefone: '45999001234', email: 'ANA@Example.com', updatedAt: t0 };
   const fin = { id: 'FTESTE01', data: '2026-12-07', tipo: 'Entrada', descricao: 'Limpeza', valor: 180, status: 'Pendente', vencimento: '2026-12-10', updatedAt: t0 };
   const ruim = { id: 'FTESTE02', data: '07/12/2026', tipo: 'Entrada', descricao: 'x', valor: 10, updatedAt: t0 };
@@ -128,7 +131,7 @@ bloco('Sincronização', () => {
   verificar(!g.linhas('Financeiro').find((f) => f.id === 'FTESTE01').deletedAt, '"Desfazer" restaura');
   // situação do agendamento não muda por sincronização (só pelas ações, que mandam e-mail)
   const ag = g.ags()[0];
-  P(g, 'sync', { token, desde, mudancas: { agendamentos: [{ id: ag.id, data: ag.data, hora: ag.hora, nome: ag.nome, status: 'Confirmado', notas: 'Prefere manhã', updatedAt: Date.now() + 1000 }] } });
+  P(g, 'sync', { token, desde, mudancas: { agendamentos: [{ id: ag.id, data: ag.data, hora: ag.hora, nome: ag.nome, status: 'Confirmado', notas: 'Prefere manhã', updatedAt: agoraAp() + 1000 }] } });
   verificar(g.ags()[0].status === 'Pendente' && g.ags()[0].notas === 'Prefere manhã', 'sincronizar não muda a situação, só as anotações');
   verificar(P(g, 'sync', { token, desde: 0, mudancas: { clientes: [{ id: 'x', nome: 'a' }] } }).rejeitados.length === 1, 'id inválido é recusado');
 });
@@ -155,7 +158,7 @@ bloco('Ações da agenda pelo painel', () => {
 bloco('Ficha de saúde: só no servidor, cada abertura registrada', () => {
   const g = pronto();
   const { token } = login(g);
-  P(g, 'sync', { token, mudancas: { clientes: [{ id: 'CSAUDE01', nome: 'Bia Saúde', updatedAt: Date.now() }] } });
+  P(g, 'sync', { token, mudancas: { clientes: [{ id: 'CSAUDE01', nome: 'Bia Saúde', updatedAt: agoraAp() }] } });
   verificar(P(g, 'ficha', { token, clienteId: 'NAOEXISTE' }).erro === 'cliente', 'cliente inexistente');
   verificar(P(g, 'salvarFicha', { token, clienteId: 'CSAUDE01', ficha: { alergias: 'Lidocaína', outra: 'x' } }).ok, 'salva dados de saúde');
   const r = P(g, 'ficha', { token, clienteId: 'CSAUDE01' });

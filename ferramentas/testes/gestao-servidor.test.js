@@ -19,7 +19,9 @@ function entrar(g, email, senha) {
   const cod = /(\d{6})$/.exec(g.ultimo(email, /Código de acesso/).subject)[1];
   return P(g, 'codigo', { desafio: e.desafio, codigo: cod }).token;
 }
-const agora = () => Date.now();
+// hora das alterações vinda do aparelho: perto do relógio simulado (07/12/2026), sempre crescente
+let tique = 0;
+const agora = () => Date.parse('2026-12-07T12:00:00Z') + (tique += 1000);
 function base() {
   const g = S.novo();
   const token = entrar(g, C);

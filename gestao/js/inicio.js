@@ -18,6 +18,7 @@
   }
   function alertas() {
     var out = [], h = P.hoje(), fin = P.lista('financeiro');
+    if ((P.sessao() || {}).soEmail) out.push('<div><span class="selo selo--vermelho">Segurança</span><span style="flex:1">O painel está entrando só com o e-mail, sem senha (temporário). Quem souber o e-mail entra.</span></div>');
     var venc = fin.filter(P.vencido);
     if (venc.length) out.push('<div><span class="selo selo--vermelho">Financeiro</span><span style="flex:1">' + venc.length + ' conta(s) vencida(s) · ' + P.moeda(venc.reduce(function (s, f) { return s + Number(f.valor || 0); }, 0)) + '</span><a class="bt bt--link" href="#financeiro/receber">Ver</a></div>');
     var sinais = P.agendamentos(function (a) { return a.status === 'Aguardando sinal' && a.data >= h; });
@@ -26,11 +27,28 @@
     if (ontem.length) out.push('<div><span class="selo">Agenda</span><span style="flex:1">' + ontem.length + ' atendimento(s) passado(s) sem marcar se foi realizado ou falta</span><button class="bt bt--link" data-ag="' + esc(ontem[0].id) + '">Marcar</button></div>');
     var md = h.slice(5), fim = P.somarDias(h, 7).slice(5);
     var aniv = P.lista('clientes').filter(function (c) { var n = String(c.nascimento || '').slice(5); return n && (fim >= md ? n >= md && n <= fim : n >= md || n <= fim); });
+    var ret = P.retornos ? P.retornos() : [];
+    if (ret.length) out.push('<div><span class="selo">Retorno</span><span style="flex:1">' + ret.length + ' cliente(s) com retorno chegando sem horário marcado</span><a class="bt bt--link" href="#procedimentos/retornos">Ver</a></div>');
+    var est = P.alertasEstoque ? P.alertasEstoque() : { baixo: [], vencendo: [] };
+    if (est.baixo.length) out.push('<div><span class="selo selo--amarelo">Estoque</span><span style="flex:1">Estoque baixo: ' + est.baixo.slice(0, 4).map(function (p) { return esc(p.produto); }).join(', ') + (est.baixo.length > 4 ? '…' : '') + '</span><a class="bt bt--link" href="#procedimentos/estoque">Ver</a></div>');
+    if (est.vencendo.length) out.push('<div><span class="selo selo--vermelho">Validade</span><span style="flex:1">' + est.vencendo.length + ' lote(s) vencendo em até 30 dias</span><a class="bt bt--link" href="#procedimentos/estoque">Ver</a></div>');
+    var pac = P.lista('pacotes').filter(function (k) { var r = Number(k.sessoes) - P.sessoesUsadas(k.id); return r > 0 && r <= 1 && (!k.validade || k.validade >= h); });
+    if (pac.length) out.push('<div><span class="selo">Pacote</span><span style="flex:1">' + pac.length + ' pacote(s) com 1 sessão restante: hora de oferecer a renovação</span><a class="bt bt--link" href="#procedimentos/pacotes">Ver</a></div>');
+    var sum = P.sumidas ? P.sumidas().filter(function (x) { return !x.c.contatoEm || x.c.contatoEm < P.somarDias(h, -30); }) : [];
+    if (sum.length) out.push('<div><span class="selo selo--cinza">Sumidas</span><span style="flex:1">' + sum.length + ' cliente(s) sem voltar há meses: ' + sum.slice(0, 3).map(function (x) { return esc(P.primeiroNome(x.c.nome)); }).join(', ') + (sum.length > 3 ? '…' : '') + '</span><a class="bt bt--link" href="#relacionamento/sumidas">Chamar</a></div>');
     aniv.forEach(function (c) { out.push('<div><span class="selo selo--verde">Aniversário</span><span style="flex:1">' + esc(c.nome) + ' · ' + P.brCurta('0000-' + c.nascimento.slice(5)) + '</span>' + (c.telefone ? '<a class="bt bt--link" target="_blank" rel="noopener" href="' + esc(P.whats(c.telefone, 'Feliz aniversário, ' + P.primeiroNome(c.nome) + '! 🎉 Um abraço da Camila Girardi Estética Avançada.')) + '">Parabenizar</a>' : '') + '</div>'); });
     return out;
   }
+  function metas() {
+    var c = P.catalogo().config || {};
+    if (!(Number(c.metaFaturamento) > 0 || Number(c.metaAtendimentos) > 0) || !P.numerosPeriodo) return '';
+    var n = P.numerosPeriodo(P.hoje().slice(0, 7), 'mes'), d = new Date(), dias = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    var proj = n.receitas / d.getDate() * dias;
+    return '<div class="cartao"><h2>Metas do mês</h2>' + P.metasHtml(n) + (Number(c.metaFaturamento) > 0 ? '<p class="pequeno suave" style="margin:4px 0 0">No ritmo atual, o mês fecha em <b>' + P.moeda(proj) + '</b>' + (proj >= Number(c.metaFaturamento) ? ' — acima da meta. 👏' : '.') + '</p>' : '') + '</div>';
+  }
   function tarefas() {
-    var t = P.lista('tarefas').filter(function (x) { return x.status !== 'Feita'; }).sort(function (a, b) { return String(a.prazo || '9999').localeCompare(String(b.prazo || '9999')); });
+    var eu = (P.sessao() || {}).email;
+    var t = P.lista('tarefas').filter(function (x) { return x.status !== 'Feita' && (P.admin() || x.responsavel === eu); }).sort(function (a, b) { return String(a.prazo || '9999').localeCompare(String(b.prazo || '9999')); });
     return t.length ? t.map(function (x) {
       var atr = x.prazo && x.prazo < P.hoje();
       return '<div><label class="marcar" style="flex:1;min-width:0"><input type="checkbox" data-feita="' + esc(x.id) + '"><span>' + esc(x.titulo) + (x.prazo ? ' <span class="selo' + (atr ? ' selo--vermelho' : '') + '">' + P.brCurta(x.prazo) + '</span>' : '') + '</span></label><button class="bt bt--link" data-excluir-tarefa="' + esc(x.id) + '" aria-label="Excluir tarefa ' + esc(x.titulo) + '">Excluir</button></div>';
@@ -39,21 +57,21 @@
   function desenhar() {
     var n = nums(), h = P.hoje(), d = new Date(), s = P.sessao() || {};
     var prox = P.agendamentos(function (a) { return a.data >= h && a.data <= P.somarDias(h, 1) && P.ocupa(a) && a.status !== 'Realizado' && a.status !== 'Faltou'; });
-    var al = alertas();
+    var adm = P.admin(), al = adm ? alertas() : [];
     var saud = d.getHours() < 12 ? 'Bom dia' : d.getHours() < 18 ? 'Boa tarde' : 'Boa noite';
     area.innerHTML = '<div class="cabeca"><div><h1>' + saud + ', ' + esc(P.primeiroNome(s.nome) || 'Camila') + '</h1><p class="suave" style="margin:4px 0 0">' + P.SEMANA_LONGA[d.getDay()] + ', ' + d.getDate() + ' de ' + P.MESES[d.getMonth()] + '</p></div>' +
-      '<div class="acoes"><button class="bt" data-novo-ag>+ Agendamento</button><button class="bt bt--contorno" data-nova-cli>+ Cliente</button><a class="bt bt--contorno" href="#financeiro/novo">+ Lançamento</a></div></div>' +
-      '<div class="numeros">' +
+      (adm ? '<div class="acoes"><button class="bt" data-novo-ag>+ Agendamento</button><button class="bt bt--contorno" data-nova-cli>+ Cliente</button><a class="bt bt--contorno" href="#financeiro/novo">+ Lançamento</a></div>' : '<div class="acoes"><a class="bt" href="#atendimento">Modo atendimento</a><a class="bt bt--contorno" href="#parceria">Meu extrato</a></div>') + '</div>' +
+      (!adm ? '' : '<div class="numeros">' +
         '<a class="cartao numero" href="#agenda/dia/' + h + '" style="text-decoration:none;color:inherit"><span>Atendimentos hoje</span><strong>' + n.hoje.length + '</strong></a>' +
         '<a class="cartao numero" href="#agenda" style="text-decoration:none;color:inherit"><span>Pedidos esperando resposta</span><strong>' + n.pedidos.length + '</strong></a>' +
         '<a class="cartao numero verde" href="#financeiro" style="text-decoration:none;color:inherit"><span>Recebido no mês</span><strong>' + P.moeda(n.fat) + '</strong></a>' +
         '<a class="cartao numero" href="#financeiro/receber" style="text-decoration:none;color:inherit"><span>A receber</span><strong>' + P.moeda(n.receber) + '</strong></a>' +
-      '</div>' +
+      '</div>') +
       '<div class="colunas"><div class="larga" style="display:flex;flex-direction:column;gap:18px">' +
         '<div class="cartao"><h2>Hoje e amanhã</h2><div class="lista-linhas">' + (prox.length ? prox.map(linhaAg).join('') : '<p class="vazio">Nenhum atendimento hoje nem amanhã.</p>') + '</div></div>' +
-        '<div class="cartao"><h2>Pedidos do site</h2><div class="lista-linhas">' + (n.pedidos.length ? n.pedidos.map(function (a) { return linhaAg(a).replace('<button class="bt bt--link"', '<button class="bt bt--verde bt--pequeno" data-confirmar="' + esc(a.id) + '">Confirmar</button><button class="bt bt--link"'); }).join('') : '<p class="vazio">Nenhum pedido esperando.</p>') + '</div></div>' +
+        (!adm ? '' : '<div class="cartao"><h2>Pedidos do site</h2><div class="lista-linhas">' + (n.pedidos.length ? n.pedidos.map(function (a) { return linhaAg(a).replace('<button class="bt bt--link"', '<button class="bt bt--verde bt--pequeno" data-confirmar="' + esc(a.id) + '">Confirmar</button><button class="bt bt--link"'); }).join('') : '<p class="vazio">Nenhum pedido esperando.</p>') + '</div></div>') +
       '</div><div class="estreita">' +
-        '<div class="cartao"><h2>Alertas</h2><div class="lista-linhas">' + (al.length ? al.join('') : '<p class="vazio">Tudo em dia.</p>') + '</div></div>' +
+        (adm ? metas() + '<div class="cartao"><h2>Alertas</h2><div class="lista-linhas">' + (al.length ? al.join('') : '<p class="vazio">Tudo em dia.</p>') + '</div></div>' : '') +
         '<div class="cartao"><h2>Tarefas</h2><form data-tarefa style="display:flex;gap:8px;margin:10px 0 4px"><label class="visually-hidden" for="nova-tarefa">Nova tarefa</label><input id="nova-tarefa" name="titulo" maxlength="160" placeholder="Nova tarefa…" style="flex:1;min-width:0;min-height:44px;border:1px solid #D9C6B9;border-radius:12px;padding:0 12px;font-size:1rem"><button class="bt bt--pequeno" type="submit">Adicionar</button></form><div class="lista-linhas" data-tarefas>' + tarefas() + '</div></div>' +
       '</div></div>';
   }
@@ -76,13 +94,13 @@
       e.preventDefault();
       var t = e.target.titulo.value.trim(); if (!t) return;
       e.target.titulo.value = '';
-      P.salvar('tarefas', { titulo: t, status: 'Aberta', origem: 'painel' });
+      P.salvar('tarefas', { titulo: t, status: 'Aberta', origem: 'painel', responsavel: (P.sessao() || {}).email });
       P.aviso('Tarefa adicionada.');
       setTimeout(function () { var i = P.$('#nova-tarefa'); if (i) i.focus(); }, 10);
     });
   }
   P.registrar('inicio', {
-    titulo: 'Início',
+    titulo: 'Início', parceira: true,
     mostrar: function (el) { area = document.createElement('div'); area.className = 'modulo'; el.appendChild(area); desenhar(); ligar(); },
     atualizar: function () {
       // não redesenha enquanto se digita uma tarefa

@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var P = window.CGP, esc = P.esc;
-  var area = null, busca = '', filtro = 'todas', atual = null, aba = 'resumo', saude = null;
+  var area = null, busca = '', filtro = 'todas', interesse = '', parceira = '', atual = null, aba = 'resumo', saude = null, hist = null;
 
   function info(c) {
     var h = P.hoje(), ags = P.agendamentos(function (a) { return a.clienteId === c.id; });
@@ -13,13 +13,22 @@
     var fin = P.lista('financeiro').filter(function (f) { return f.clienteId === c.id && f.tipo === 'Entrada'; });
     return { ags: ags, feitos: feitos, prox: prox, ult: ult, faltas: ags.filter(function (a) { return a.status === 'Faltou'; }).length,
       gasto: fin.filter(function (f) { return f.status === 'Pago'; }).reduce(function (s, f) { return s + Number(f.valor || 0); }, 0),
-      aberto: fin.filter(function (f) { return f.status === 'Pendente'; }).reduce(function (s, f) { return s + Number(f.valor || 0); }, 0), fin: fin };
+      aberto: fin.filter(function (f) { return f.status === 'Pendente'; }).reduce(function (s, f) { return s + Number(f.valor || 0); }, 0),
+      vencido: fin.filter(P.vencido).reduce(function (s, f) { return s + Number(f.valor || 0); }, 0), fin: fin };
   }
-  var FILTROS = [['todas', 'Todas'], ['marcadas', 'Com horário marcado'], ['sumidas', 'Sem voltar há 90 dias'], ['aniversario', 'Aniversário no mês'], ['site', 'Vieram pelo site']];
+  var FILTROS = [['todas', 'Todas'], ['ativas', 'Ativas'], ['marcadas', 'Com horário marcado'], ['vencido', 'Com valor vencido'], ['incompleto', 'Cadastro incompleto'], ['novas', 'Novas no mês'], ['sumidas', 'Sumidas'], ['aniversario', 'Aniversário no mês'], ['site', 'Vieram pelo site']];
+  var INTERESSES = ['Facial', 'Injetáveis', 'Tecnologias', 'Corporal', 'Capilar'];
+  function incompleto(c) { return !c.telefone || !c.email || !c.cpf || !c.nascimento; }
   function passa(c, i) {
-    if (busca) { var b = P.normal(busca), d = P.soDigitos(busca); if (P.normal(c.nome).indexOf(b) < 0 && P.normal(c.email).indexOf(b) < 0 && !(d.length >= 3 && P.soDigitos(c.telefone).indexOf(d) >= 0)) return false; }
+    if (busca) { var b = P.normal(busca), d = P.soDigitos(busca); if (P.normal(c.nome).indexOf(b) < 0 && P.normal(c.email).indexOf(b) < 0 && !(d.length >= 3 && (P.soDigitos(c.telefone).indexOf(d) >= 0 || P.soDigitos(c.cpf).indexOf(d) >= 0)) && P.normal(c.codigo).indexOf(b) < 0) return false; }
+    if (interesse && c.interesses !== interesse) return false;
+    if (parceira && !i.ags.some(function (a) { return a.profissional === parceira && a.status === 'Realizado'; })) return false;
+    if (filtro === 'ativas') return !!i.prox || (i.ult && i.ult.data >= P.somarMeses(P.hoje(), -12));
     if (filtro === 'marcadas') return !!i.prox;
-    if (filtro === 'sumidas') return !i.prox && i.ult && i.ult.data < P.somarDias(P.hoje(), -90);
+    if (filtro === 'vencido') return i.vencido > 0;
+    if (filtro === 'incompleto') return incompleto(c);
+    if (filtro === 'novas') return String(c.criadoEm || '').slice(0, 7) === P.hoje().slice(0, 7);
+    if (filtro === 'sumidas') return !i.prox && i.ult && i.ult.data < P.somarMeses(P.hoje(), -(Number((P.catalogo().config || {}).sumidaMeses) || 4));
     if (filtro === 'aniversario') return String(c.nascimento || '').slice(5, 7) === P.hoje().slice(5, 7);
     if (filtro === 'site') return /site/i.test(c.origem || '');
     return true;
@@ -31,6 +40,8 @@
       var chaves = [];
       var t = P.soDigitos(c.telefone).replace(/^55(?=\d{10,11}$)/, ''); if (t.length >= 10) chaves.push('t' + t);
       if (c.email) chaves.push('e' + c.email.toLowerCase());
+      var cpf = P.soDigitos(c.cpf); if (cpf.length === 11) chaves.push('c' + cpf);
+      var nome = P.normal(c.nome).replace(/\s+/g, ' '); if (nome.split(' ').length >= 2) chaves.push('n' + nome);
       chaves.forEach(function (k) { (grupos[k] = grupos[k] || []).push(c); });
     });
     var visto = {};
@@ -47,9 +58,10 @@
       if (!sim) return;
       var desfazer = [], novo = Object.assign({}, fica);
       saem.forEach(function (c) {
-        ['telefone', 'email', 'cpf', 'nascimento', 'endereco', 'indicacao', 'interesses'].forEach(function (k) { if (!novo[k] && c[k]) novo[k] = c[k]; });
+        ['telefone', 'email', 'cpf', 'nascimento', 'endereco', 'indicacao', 'interesses', 'codigo', 'indicadoPor'].forEach(function (k) { if (!novo[k] && c[k]) novo[k] = c[k]; });
         if (c.notas) novo.notas = (novo.notas ? novo.notas + '\n' : '') + c.notas;
-        ['agendamentos', 'financeiro'].forEach(function (col) {
+        if (Number(c.credito) > 0) novo.credito = Math.round(((Number(novo.credito) || 0) + Number(c.credito)) * 100) / 100;
+        ['agendamentos', 'financeiro', 'pacotes'].forEach(function (col) {
           P.lista(col).filter(function (x) { return x.clienteId === c.id; }).forEach(function (x) {
             desfazer.push([col, Object.assign({}, x)]); P.salvar(col, Object.assign({}, x, { clienteId: fica.id }), true);
           });
@@ -67,15 +79,17 @@
     var cs = P.lista('clientes').sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
     var rep = repetidos();
     var itens = cs.map(function (c) { return [c, info(c)]; }).filter(function (x) { return passa(x[0], x[1]); });
-    return (rep.length ? rep.map(function (g, i) {
-      return '<div class="aviso"><b>Cadastro repetido?</b> ' + g.map(function (c) { return esc(c.nome); }).join(' e ') + ' têm o mesmo WhatsApp ou e-mail. <button class="bt bt--link" data-juntar="' + i + '">Juntar</button></div>';
+    return (rep.length && P.admin() ? rep.map(function (g, i) {
+      return '<div class="aviso"><b>Cadastro repetido?</b> ' + g.map(function (c) { return esc(c.nome); }).join(' e ') + ' têm o mesmo WhatsApp, e-mail, CPF ou nome. <button class="bt bt--link" data-juntar="' + i + '">Juntar</button></div>';
     }).join('') : '') +
       '<p class="suave pequeno" style="margin:0" aria-live="polite">' + itens.length + ' cliente(s)</p>' +
       (itens.length ? itens.slice(0, 300).map(function (x) {
         var c = x[0], i = x[1], selos = [];
         if (i.prox) selos.push('<span class="selo selo--verde">Próximo: ' + P.brCurta(i.prox.data) + '</span>');
         if (i.faltas) selos.push('<span class="selo selo--vermelho">' + i.faltas + ' falta' + (i.faltas > 1 ? 's' : '') + '</span>');
-        if (i.aberto) selos.push('<span class="selo selo--amarelo">Em aberto ' + P.moeda(i.aberto) + '</span>');
+        if (parceira) selos.push('<span class="selo">Atendida por ' + esc(P.primeiroNome(P.nomeMembro(parceira))) + '</span>');
+        if (i.vencido) selos.push('<span class="selo selo--vermelho">Vencido ' + P.moeda(i.vencido) + '</span>');
+        else if (i.aberto && P.admin()) selos.push('<span class="selo selo--amarelo">Em aberto ' + P.moeda(i.aberto) + '</span>');
         if (!i.feitos.length && !i.prox) selos.push('<span class="selo">Nova</span>');
         else if (!i.prox && i.ult && i.ult.data < P.somarDias(P.hoje(), -90)) selos.push('<span class="selo selo--cinza">Sem retorno</span>');
         return '<button type="button" class="cli" data-cli="' + esc(c.id) + '"' + (atual === c.id ? ' aria-current="true"' : '') + '><div class="linha"><b>' + esc(c.nome) + '</b><span class="suave pequeno">' + (i.ult ? 'últ. ' + P.brCurta(i.ult.data) : '') + '</span></div>' +
@@ -87,15 +101,23 @@
     var c = atual && P.item('clientes', atual);
     if (!c) return '<div class="cartao"><p class="vazio">Escolha uma cliente na lista para ver a ficha.</p></div>';
     var i = info(c);
-    var abas = [['resumo', 'Resumo'], ['atendimentos', 'Atendimentos (' + i.ags.length + ')'], ['financeiro', 'Financeiro'], ['saude', 'Saúde e anamnese'], ['notas', 'Anotações']];
+    var adm = P.admin(), pcs = P.lista('pacotes').filter(function (k) { return k.clienteId === c.id; });
+    var abas = [['resumo', 'Resumo'], ['atendimentos', 'Atendimentos (' + i.ags.length + ')'], ['pacotes', 'Pacotes' + (pcs.length ? ' (' + pcs.length + ')' : '')]].concat(adm ? [['financeiro', 'Financeiro']] : [])
+      .concat([['saude', 'Saúde e anamnese'], ['documentos', 'Documentos']]).concat(adm ? [['historico', 'Histórico'], ['notas', 'Anotações']] : []);
+    if (!abas.some(function (a) { return a[0] === aba; })) aba = 'resumo';
+    var quem = c.indicadoPor && P.lista('clientes').filter(function (x) { return x.id.toUpperCase() === String(c.indicadoPor).toUpperCase() || (x.codigo && x.codigo.toUpperCase() === String(c.indicadoPor).toUpperCase()); })[0];
+    var indicou = c.codigo ? P.lista('clientes').filter(function (x) { return x.indicadoPor && String(x.indicadoPor).toUpperCase() === c.codigo.toUpperCase(); }) : [];
     var corpo = '';
     if (aba === 'resumo') corpo = '<div class="blocos">' +
       '<div class="bloco"><span>Atendimentos realizados</span><strong>' + i.feitos.length + '</strong></div>' +
-      '<div class="bloco"><span>Total pago</span><strong>' + P.moeda(i.gasto) + '</strong></div>' +
+      (adm ? '<div class="bloco"><span>Total pago</span><strong>' + P.moeda(i.gasto) + '</strong></div>' : '') +
       '<div class="bloco"><span>Último atendimento</span><strong>' + (i.ult ? P.br(i.ult.data) + '</strong><span>' + esc(i.ult.procedimento) + '</span>' : '—</strong>') + '</div>' +
       '<div class="bloco"><span>Próximo horário</span><strong>' + (i.prox ? P.br(i.prox.data) + ' · ' + esc(i.prox.hora) + '</strong><span>' + esc(i.prox.procedimento) + '</span>' : '—</strong>') + '</div>' +
       '<div class="bloco"><span>Faltas</span><strong>' + i.faltas + '</strong></div>' +
-      '<div class="bloco"><span>Em aberto</span><strong>' + P.moeda(i.aberto) + '</strong></div></div>' +
+      (adm ? '<div class="bloco"><span>Em aberto</span><strong>' + P.moeda(i.aberto) + '</strong></div>' : '') + '</div>' +
+      (adm ? '<div class="blocos" style="margin-top:12px"><div class="bloco"><span>Código de indicação</span><strong>' + (c.codigo ? esc(c.codigo) + '</strong><span>' + indicou.length + ' indicada(s)</span>' : '—</strong><button class="bt bt--link" data-gerar-codigo style="padding:0;min-height:32px">Gerar código</button>') + '</div>' +
+        '<div class="bloco"><span>Quem indicou</span><strong style="font-weight:500">' + (quem ? '<a href="#clientes/' + esc(quem.id) + '">' + esc(quem.nome) + '</a>' : '—') + '</strong></div>' +
+        '<div class="bloco"><span>Crédito</span><strong>' + P.moeda(c.credito) + '</strong></div></div>' : '') +
       '<div class="blocos" style="margin-top:12px">' + [['CPF', c.cpf], ['Nascimento', P.br(c.nascimento)], ['E-mail', c.email], ['Endereço', c.endereco], ['Interesse', c.interesses], ['Como conheceu', c.indicacao || c.origem]].map(function (x) {
         return '<div class="bloco"><span>' + x[0] + '</span><strong style="font-weight:500;overflow-wrap:anywhere">' + esc(x[1] || '—') + '</strong></div>';
       }).join('') + '</div>';
@@ -106,12 +128,28 @@
       return '<div><b style="min-width:92px">' + P.br(f.data) + '</b><span style="flex:1 1 160px">' + esc(f.descricao) + '</span>' + (f.status === 'Pago' ? '<span class="selo selo--verde">Pago</span>' : P.vencido(f) ? '<span class="selo selo--vermelho">Vencido</span>' : '<span class="selo selo--amarelo">A receber</span>') + '<b>' + P.moeda(f.valor) + '</b></div>';
     }).join('') + '</div>' : '<p class="vazio">Nenhum lançamento ligado a esta cliente.</p>';
     else if (aba === 'saude') corpo = saudeHtml(c);
+    else if (aba === 'pacotes') corpo = (pcs.length ? '<div class="lista-linhas">' + pcs.map(function (k) {
+      var u = P.sessoesUsadas(k.id), tot = Number(k.sessoes), venc = k.validade && k.validade < P.hoje();
+      return '<div><span style="flex:1 1 180px;min-width:0"><b>' + esc(k.procedimento) + '</b><br><span class="suave pequeno">' + u + ' de ' + tot + ' sessões' + (k.validade ? ' · válido até ' + P.br(k.validade) : '') + '</span>' +
+        '<span class="progresso" style="display:block;margin-top:6px"><i style="width:' + Math.min(100, Math.round(u / tot * 100)) + '%"></i></span></span>' +
+        (u >= tot ? '<span class="selo selo--cinza">Concluído</span>' : venc ? '<span class="selo selo--vermelho">Vencido</span>' : tot - u <= 1 ? '<span class="selo selo--amarelo">Falta ' + (tot - u) + '</span>' : '<span class="selo selo--verde">Ativo</span>') +
+        (adm ? '<button class="bt bt--link" data-contrato="' + esc(k.id) + '">Contrato</button>' : '') + '</div>';
+    }).join('') + '</div>' : '<p class="vazio">Nenhum pacote.</p>') + (adm ? '<div class="botoes" style="margin-top:12px"><button class="bt" data-novo-pacote>+ Novo pacote</button></div>' : '');
+    else if (aba === 'documentos') {
+      var recibos = adm ? i.fin.filter(function (f) { return f.status === 'Pago'; }) : [];
+      corpo = '<div class="filtros">' + [['consentimento', 'Termo de consentimento'], ['contrato', 'Contrato de pacote'], ['imagem', 'Uso de imagem'], ['anamnese', 'Ficha de anamnese']].concat(adm ? [['recibo', 'Recibo']] : [])
+        .map(function (d) { return '<button type="button" class="bt bt--contorno bt--pequeno" data-doc="' + d[0] + '">' + d[1] + '</button>'; }).join('') + '</div>' +
+        (adm ? '<h3 style="font-size:.95rem;margin:18px 0 6px">Recibos</h3>' + (recibos.length ? '<div class="lista-linhas">' + recibos.map(function (f) {
+          return '<div><b style="min-width:92px">' + P.br(f.pagoEm || f.data) + '</b><span style="flex:1 1 160px">' + esc(f.descricao) + ' · ' + P.moeda(f.valor) + '</span>' + (f.reciboEm ? '<span class="selo selo--verde">Enviado ' + P.brCurta(f.reciboEm) + '</span>' : '') + '<button class="bt bt--link" data-recibo="' + esc(f.id) + '">Abrir</button></div>';
+        }).join('') + '</div>' : '<p class="vazio">Nenhum pagamento recebido.</p>') : '');
+    }
+    else if (aba === 'historico') corpo = historicoHtml(c);
     else corpo = '<form data-notas class="grade-form"><label class="campo inteiro"><span>Anotações (só a equipe vê)</span><textarea name="notas" maxlength="2000" style="min-height:160px">' + esc(c.notas || '') + '</textarea></label><div class="botoes inteiro"><button class="bt" type="submit">Salvar anotações</button></div></form>';
     return '<div class="cartao" style="display:flex;flex-direction:column;gap:16px">' +
       '<button class="bt bt--link voltar-lista" data-voltar style="align-self:flex-start">‹ Voltar à lista</button>' +
       '<div class="ficha-topo"><span class="iniciais" aria-hidden="true">' + esc(P.iniciais(c.nome)) + '</span><div class="nome"><h2>' + esc(c.nome) + '</h2><span class="suave pequeno">' + esc([P.telefoneBr(c.telefone), c.email].filter(Boolean).join(' · ') || 'sem contato') + '</span></div>' +
       '<div class="acoes" style="display:flex;flex-wrap:wrap;gap:8px">' + (c.telefone ? '<a class="bt bt--contorno bt--pequeno" target="_blank" rel="noopener" href="' + esc(P.whats(c.telefone, 'Olá, ' + P.primeiroNome(c.nome) + '!')) + '">WhatsApp</a>' : '') +
-      '<button class="bt bt--pequeno" data-agendar>Agendar</button><button class="bt bt--contorno bt--pequeno" data-editar>Editar</button><button class="bt bt--link" data-excluir>Excluir</button></div></div>' +
+      (adm ? '<button class="bt bt--pequeno" data-agendar>Agendar</button><button class="bt bt--contorno bt--pequeno" data-editar>Editar</button><button class="bt bt--link" data-excluir>Excluir</button>' : '') + '</div></div>' +
       (saude && saude.id === c.id && saude.alerta ? '<div class="alerta-saude" role="note"><b>Atenção à saúde:</b> ' + esc(saude.alerta) + '</div>' : '') +
       '<div class="abas" role="tablist" aria-label="Partes da ficha">' + abas.map(function (a) { return '<button type="button" role="tab" data-aba="' + a[0] + '" aria-selected="' + (aba === a[0]) + '">' + a[1] + '</button>'; }).join('') + '</div>' +
       '<div role="tabpanel">' + corpo + '</div></div>';
@@ -132,6 +170,83 @@
       }).join('') : '<p class="vazio">Nenhuma.</p>') +
       '<details style="margin-top:12px"><summary class="pequeno">Quem abriu esta ficha (' + saude.acessos.length + ')</summary><ul class="pequeno suave">' + saude.acessos.map(function (a) { return '<li>' + esc(a.quando) + ' · ' + esc(a.quem) + ' · ' + esc(a.acao) + '</li>'; }).join('') + '</ul></details>';
   }
+  function historicoHtml(c) {
+    if (!hist || hist.id !== c.id) { carregarHist(c.id); return '<p class="vazio">Carregando…</p>'; }
+    if (hist.erro) return '<p class="aviso">' + esc(hist.erro) + ' <button class="bt bt--link" data-hist-de-novo>Tentar de novo</button></p>';
+    if (hist.carregando) return '<p class="vazio">Carregando…</p>';
+    return '<h3 style="font-size:.95rem;margin:0 0 6px">E-mails enviados</h3>' + (hist.mensagens.length ? '<div class="lista-linhas">' + hist.mensagens.map(function (m) {
+      return '<div><b style="min-width:120px">' + esc(P.br(m.quando) + m.quando.slice(10)) + '</b><span style="flex:1 1 160px">' + esc(m.assunto) + '</span><span class="selo selo--cinza">' + esc(m.situacao) + '</span></div>';
+    }).join('') + '</div>' : '<p class="vazio">Nenhum e-mail.</p>') +
+      '<h3 style="font-size:.95rem;margin:18px 0 6px">Quem abriu dados de saúde e documentos</h3>' + (hist.acessos.length ? '<div class="lista-linhas">' + hist.acessos.map(function (a) {
+        return '<div><b style="min-width:120px">' + esc(P.br(a.quando) + a.quando.slice(10)) + '</b><span style="flex:1 1 160px">' + esc(P.nomeMembro(a.quem)) + ' — ' + esc(a.acao) + '</span></div>';
+      }).join('') + '</div>' : '<p class="vazio">Nenhum acesso registrado.</p>') + '<p class="pequeno suave">O registro de acessos não pode ser editado (LGPD).</p>';
+  }
+  function carregarHist(id) {
+    if (hist && hist.id === id && hist.carregando) return;
+    hist = { id: id, carregando: true };
+    P.chamar('historico', { clienteId: id }).then(function (r) {
+      if (!hist || hist.id !== id) return;
+      hist = r.ok ? { id: id, acessos: r.acessos || [], mensagens: r.mensagens || [] } : { id: id, erro: r.erro === 'rede' ? 'Sem internet: o histórico precisa de conexão.' : r.erro === 'cliente' ? 'Esta cliente ainda não chegou ao servidor.' : 'Não foi possível carregar.' };
+      if (area && area.isConnected && atual === id && aba === 'historico') desenhar();
+    });
+  }
+  // importar planilha (CSV salvo pelo Excel ou Google Planilhas)
+  function lerCsv(txt) {
+    txt = txt.replace(/^\uFEFF/, '');
+    var sep = (txt.split('\n')[0].match(/;/g) || []).length > (txt.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+    var linhas = [], campo = '', linha = [], aspas = false;
+    for (var k = 0; k < txt.length; k++) {
+      var ch = txt[k];
+      if (aspas) { if (ch === '"' && txt[k + 1] === '"') { campo += '"'; k++; } else if (ch === '"') aspas = false; else campo += ch; }
+      else if (ch === '"') aspas = true;
+      else if (ch === sep) { linha.push(campo); campo = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && txt[k + 1] === '\n') k++; linha.push(campo); campo = ''; if (linha.some(function (x) { return x.trim(); })) linhas.push(linha); linha = []; }
+      else campo += ch;
+    }
+    linha.push(campo); if (linha.some(function (x) { return x.trim(); })) linhas.push(linha);
+    return linhas;
+  }
+  var COLS = { nome: /^nome/, telefone: /whats|telefone|celular|fone/, email: /e-?mail/, cpf: /^cpf/, nascimento: /nasc|aniver/, endereco: /endere/, interesses: /interesse/, notas: /obs|nota/ };
+  function dataIso(v) { v = String(v || '').trim(); var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v); if (m) return m[3] + '-' + P.dois(m[2]) + '-' + P.dois(m[1]); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; }
+  function importar() {
+    var j = P.janela({ titulo: 'Importar clientes de planilha', html: '<p style="margin:0">No Excel ou no Google Planilhas, use “Salvar como / Fazer download” em <b>CSV</b>. A primeira linha precisa ter os títulos: Nome, WhatsApp, E-mail, CPF, Nascimento, Endereço, Interesse, Observações (só Nome é obrigatório).</p>' +
+      '<label class="campo"><span>Arquivo CSV</span><input type="file" accept=".csv,text/csv" data-arquivo></label><div data-previa></div>' +
+      '<div class="botoes"><button type="button" class="bt bt--contorno" data-cancelar>Cancelar</button><button type="button" class="bt" data-importar disabled>Importar</button></div>' });
+    var novas = [];
+    j.el.querySelector('[data-cancelar]').addEventListener('click', j.fechar);
+    j.el.querySelector('[data-arquivo]').addEventListener('change', function (e) {
+      var f = e.target.files[0], prev = j.el.querySelector('[data-previa]'); if (!f) return;
+      if (f.size > 2e6) { prev.innerHTML = '<p class="erro-form">Arquivo grande demais (máximo 2 MB).</p>'; return; }
+      var rd = new FileReader();
+      rd.onload = function () {
+        var ls = lerCsv(String(rd.result)), cab = (ls.shift() || []).map(function (h) { return P.normal(h); }), mapa = {};
+        Object.keys(COLS).forEach(function (k) { var ix = cab.findIndex(function (h) { return COLS[k].test(h); }); if (ix >= 0) mapa[k] = ix; });
+        if (!('nome' in mapa)) { prev.innerHTML = '<p class="erro-form">Não achei a coluna “Nome” na primeira linha.</p>'; return; }
+        var existentes = {}, repetidas = 0, ruins = 0;
+        P.lista('clientes').forEach(function (c) { [P.soDigitos(c.telefone).replace(/^55(?=\d{10,11}$)/, ''), (c.email || '').toLowerCase(), P.soDigitos(c.cpf)].forEach(function (k) { if (k && k.length > 5) existentes[k] = 1; }); });
+        novas = [];
+        ls.slice(0, 2000).forEach(function (l) {
+          var g = function (k) { return k in mapa ? String(l[mapa[k]] || '').trim() : ''; };
+          var c = { nome: g('nome').slice(0, 80), telefone: P.soDigitos(g('telefone')).replace(/^55(?=\d{10,11}$)/, '').slice(0, 13), email: g('email').toLowerCase().slice(0, 120), cpf: P.soDigitos(g('cpf')).replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4'),
+            nascimento: dataIso(g('nascimento')), endereco: g('endereco').slice(0, 200), interesses: INTERESSES.filter(function (x) { return P.normal(x) === P.normal(g('interesses')); })[0] || '', notas: g('notas').slice(0, 2000), origem: 'importação' };
+          if (c.nome.length < 2) { ruins++; return; }
+          if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email)) c.email = '';
+          var ks = [c.telefone, c.email, P.soDigitos(c.cpf)].filter(function (k) { return k && k.length > 5; });
+          if (ks.some(function (k) { return existentes[k]; })) { repetidas++; return; }
+          ks.forEach(function (k) { existentes[k] = 1; });
+          novas.push(c);
+        });
+        prev.innerHTML = '<p class="aviso-info">' + novas.length + ' cliente(s) para importar' + (repetidas ? ' · ' + repetidas + ' já cadastrada(s) (puladas)' : '') + (ruins ? ' · ' + ruins + ' linha(s) sem nome (puladas)' : '') + '.</p>' +
+          (novas.length ? '<ul class="pequeno">' + novas.slice(0, 5).map(function (c) { return '<li>' + esc(c.nome) + (c.telefone ? ' · ' + esc(P.telefoneBr(c.telefone)) : '') + '</li>'; }).join('') + (novas.length > 5 ? '<li>…</li>' : '') + '</ul>' : '');
+        j.el.querySelector('[data-importar]').disabled = !novas.length;
+      };
+      rd.readAsText(f, 'utf-8');
+    });
+    j.el.querySelector('[data-importar]').addEventListener('click', function () {
+      j.fechar();
+      P.comDesfazer(novas.length + ' cliente(s) importada(s).', 'clientes', novas.map(function (c) { return { antes: null, depois: c }; }));
+    });
+  }
   function abrirSaude() {
     var id = atual; saude = { id: id, carregando: true }; desenhar();
     P.chamar('ficha', { clienteId: id }).then(function (r) {
@@ -144,9 +259,12 @@
 
   function desenhar() {
     var dentro = area.querySelector('.clientes'), rol = dentro ? dentro.querySelector('.lado [data-lista]').scrollTop : 0;
-    area.innerHTML = '<div class="cabeca"><h1>Clientes</h1><div class="acoes"><button class="bt" data-nova>+ Nova cliente</button></div></div>' +
+    var ps = P.equipe().filter(function (m) { return m.papel === 'parceira'; });
+    area.innerHTML = '<div class="cabeca"><h1>Clientes</h1><div class="acoes">' + (P.admin() ? '<button class="bt bt--contorno" data-importar-csv>Importar planilha</button><button class="bt" data-nova>+ Nova cliente</button>' : '') + '</div></div>' +
       '<div class="clientes' + (atual ? ' com-ficha' : '') + '"><div class="lado"><label class="busca"><span class="visually-hidden">Buscar cliente</span><input type="search" data-busca placeholder="Buscar por nome, WhatsApp ou e-mail" value="' + esc(busca) + '"></label>' +
       '<div class="filtros" role="group" aria-label="Filtrar">' + FILTROS.map(function (f) { return '<button type="button" data-filtro="' + f[0] + '" aria-pressed="' + (filtro === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="filtros"><label class="visually-hidden" for="f-interesse">Área de interesse</label><select id="f-interesse" data-interesse style="min-height:36px;border-radius:10px"><option value="">Qualquer interesse</option>' + INTERESSES.map(function (x) { return '<option' + (x === interesse ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>' +
+      (P.admin() && ps.length ? '<label class="visually-hidden" for="f-parceira">Atendidas por</label><select id="f-parceira" data-parceira style="min-height:36px;border-radius:10px"><option value="">Atendidas por qualquer uma</option>' + ps.map(function (m) { return '<option value="' + esc(m.email) + '"' + (m.email === parceira ? ' selected' : '') + '>Atendidas por ' + esc(m.nome) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
       '<div data-lista style="display:flex;flex-direction:column;gap:10px">' + lista() + '</div></div><div class="ficha">' + ficha() + '</div></div>';
     area.querySelector('[data-lista]').scrollTop = rol;
   }
@@ -154,6 +272,10 @@
     area.addEventListener('input', function (e) {
       if (!e.target.hasAttribute('data-busca')) return;
       busca = e.target.value; area.querySelector('[data-lista]').innerHTML = lista();
+    });
+    area.addEventListener('change', function (e) {
+      if (e.target.hasAttribute('data-interesse')) { interesse = e.target.value; area.querySelector('[data-lista]').innerHTML = lista(); }
+      else if (e.target.hasAttribute('data-parceira')) { parceira = e.target.value; area.querySelector('[data-lista]').innerHTML = lista(); }
     });
     area.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -175,6 +297,13 @@
       else if (b.hasAttribute('data-voltar')) P.ir('clientes');
       else if (b.hasAttribute('data-ag')) P.abrirAgendamento(b.getAttribute('data-ag'));
       else if (b.hasAttribute('data-abrir-saude')) abrirSaude();
+      else if (b.hasAttribute('data-importar-csv')) importar();
+      else if (b.hasAttribute('data-hist-de-novo')) { hist = null; desenhar(); }
+      else if (c && b.hasAttribute('data-gerar-codigo')) { P.salvar('clientes', Object.assign({}, c, { codigo: P.gerarCodigo(c) })); P.aviso('Código de indicação criado.'); }
+      else if (c && b.hasAttribute('data-novo-pacote')) P.novoPacote(c.id);
+      else if (c && b.hasAttribute('data-contrato')) P.abrirDocumento('contrato', c.id, b.getAttribute('data-contrato'));
+      else if (c && b.hasAttribute('data-doc')) P.abrirDocumento(b.getAttribute('data-doc'), c.id);
+      else if (c && b.hasAttribute('data-recibo')) P.abrirDocumento('recibo', c.id, b.getAttribute('data-recibo'));
       else if (c && b.hasAttribute('data-agendar')) P.novoAgendamento({ clienteId: c.id });
       else if (c && b.hasAttribute('data-editar')) P.novaCliente(c);
       else if (c && b.hasAttribute('data-excluir')) {
@@ -187,11 +316,11 @@
     });
   }
   P.registrar('clientes', {
-    titulo: 'Clientes',
+    titulo: 'Clientes', parceira: true,
     mostrar: function (el, args) {
       area = document.createElement('div'); area.className = 'modulo'; el.appendChild(area);
       var novo = args[0] || null;
-      if (novo !== atual) { aba = 'resumo'; saude = null; }
+      if (novo !== atual) { aba = 'resumo'; saude = null; hist = null; }
       atual = novo;
       desenhar(); ligar();
       if (atual && window.innerWidth < 900) area.querySelector('.ficha').scrollIntoView();
