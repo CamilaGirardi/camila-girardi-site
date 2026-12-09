@@ -143,7 +143,7 @@ const brl = (v) => v < 0 ? '-' + brl(-v) : 'R$ ' + v.toFixed(2).replace('.', ','
     // ---------------------------------------------------------------- painel (computador)
     const ctx = await contexto(COMPUTADOR);
     pg = await abrir(ctx, '/gestao/');
-    verificar((await pg.textContent('.versao')).includes('V1.9'), 'versão V1.9 na entrada');
+    verificar((await pg.textContent('.versao')).includes('V1.10'), 'versão V1.10 na entrada');
     await entrar(pg, C);
     await pg.evaluate(() => window.CGP.carregarCatalogo());
 
