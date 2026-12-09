@@ -102,9 +102,9 @@ const limpo = (t) => String(t).replace(/\s+/g, ' ');
     console.log('Financeiro › Lucro e divisão');
     const ctx = await contexto(COMPUTADOR);
     let pg = await abrir(ctx, '/gestao/');
-    verificar((await pg.textContent('.versao')).includes('V1.11'), 'versão V1.11 na entrada');
+    verificar((await pg.textContent('.versao')).includes('V1.12'), 'versão V1.12 na entrada');
     await entrar(pg, C);
-    verificar((await pg.textContent('.menu .rodape')).includes('V1.11'), 'versão V1.11 no painel');
+    verificar((await pg.textContent('.menu .rodape')).includes('V1.12'), 'versão V1.12 no painel');
     await ir(pg, 'financeiro', '[data-per]');
     verificar(await pg.getAttribute('[data-aba="resultado"]', 'aria-selected') === 'true', 'Financeiro abre em "Lucro e divisão"');
     verificar(await pg.getAttribute('[data-per="dia"]', 'aria-pressed') === 'true', 'começa no dia de hoje');
@@ -206,7 +206,7 @@ const limpo = (t) => String(t).replace(/\s+/g, ' ');
     const ROTAS = ['inicio', 'clientes', 'clientes/' + ags[0].clienteId, 'agenda', 'agenda/semana/' + DIA, 'agenda/mes/' + DIA, 'atendimento', 'atendimento/' + ags[0].id,
       'financeiro/resultado', 'financeiro/lancamentos', 'financeiro/receber', 'financeiro/pagar', 'financeiro/fluxo', 'financeiro/clientes', 'financeiro/categorias',
       'financeiro/caixa', 'orcamentos', 'relatorios', 'relacionamento/campanhas', 'configuracoes/despesas',
-      'procedimentos', 'relacionamento', 'tarefas', 'documentos', 'lgpd', 'resultado', 'parceria', 'calculadoras',
+      'procedimentos', 'relacionamento', 'tarefas', 'controles', 'controles/limpeza', 'controles/relatorio', 'documentos', 'lgpd', 'resultado', 'parceria', 'calculadoras',
       'configuracoes', 'configuracoes/sistema', 'configuracoes/registro', 'ajuda'];
     const pc = await contexto(COMPUTADOR);
     pg = await abrir(pc, '/gestao/');

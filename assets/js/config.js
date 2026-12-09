@@ -1,10 +1,12 @@
 // Gerado por ferramentas/site/gerar.js — não editar à mão.
 window.CG = {
- "versao": "1.11",
+ "versao": "1.12",
  "api": "https://script.google.com/macros/s/AKfycbw-lvzfAUXYWbTzaPrXJkZfX-x9jpSdqNw0k8FPwqO-qiAplh3T_EgmdXJEaUxrto7nsQ/exec",
  "whatsapp": "5545999991249",
  "email": "girardi531@hotmail.com",
  "nome": "Camila Girardi Estética Avançada",
+ "profissional": "Camila Girardi",
+ "conselho": "COREN-PR 499884",
  "agenda": {
   "dias": {
    "1": [

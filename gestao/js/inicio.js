@@ -46,6 +46,7 @@
     var aniv = P.lista('clientes').filter(function (c) { var n = String(c.nascimento || '').slice(5); return n && (fim >= md ? n >= md && n <= fim : n >= md || n <= fim); });
     var ret = P.retornos ? P.retornos() : [];
     if (ret.length) out.push('<div><span class="selo">Retorno</span><span style="flex:1">' + ret.length + ' cliente(s) com retorno chegando sem horário marcado</span><a class="bt bt--link" href="#procedimentos/retornos">Ver</a></div>');
+    if (P.alertasControles) out = out.concat(P.alertasControles());
     var est = P.alertasEstoque ? P.alertasEstoque() : { baixo: [], vencendo: [] };
     if (est.baixo.length) out.push('<div><span class="selo selo--amarelo">Estoque</span><span style="flex:1">Estoque baixo: ' + est.baixo.slice(0, 4).map(function (p) { return esc(p.produto); }).join(', ') + (est.baixo.length > 4 ? '…' : '') + '</span><a class="bt bt--link" href="#procedimentos/estoque">Ver</a></div>');
     if (est.vencendo.length) out.push('<div><span class="selo selo--vermelho">Validade</span><span style="flex:1">' + est.vencendo.length + ' lote(s) vencendo em até 30 dias</span><a class="bt bt--link" href="#procedimentos/estoque">Ver</a></div>');
@@ -89,6 +90,7 @@
         (!adm ? '' : '<div class="cartao"><h2>Pedidos do site</h2><div class="lista-linhas">' + (n.pedidos.length ? n.pedidos.map(function (a) { return linhaAg(a).replace('<button class="bt bt--link"', '<button class="bt bt--verde bt--pequeno" data-confirmar="' + esc(a.id) + '">Confirmar</button><button class="bt bt--link"'); }).join('') : '<p class="vazio">Nenhum pedido esperando.</p>') + '</div></div>') +
       '</div><div class="estreita">' +
         (!adm && pendencias().length ? '<div class="cartao"><h2>Pendências</h2><div class="lista-linhas">' + pendencias().join('') + '</div></div>' : '') +
+        (!adm && P.alertasControles && P.alertasControles().length ? '<div class="cartao"><h2>Geladeira e limpeza</h2><div class="lista-linhas">' + P.alertasControles().join('') + '</div></div>' : '') +
         (adm ? metas() + '<div class="cartao"><h2>Alertas</h2><div class="lista-linhas">' + (al.length ? al.join('') : '<p class="vazio">Tudo em dia.</p>') + '</div></div>' : '') +
         '<div class="cartao"><h2>Tarefas</h2><form data-tarefa style="display:flex;gap:8px;margin:10px 0 4px"><label class="visually-hidden" for="nova-tarefa">Nova tarefa</label><input id="nova-tarefa" name="titulo" maxlength="160" placeholder="Nova tarefa…" style="flex:1;min-width:0;min-height:44px;border:1px solid #D9C6B9;border-radius:12px;padding:0 12px;font-size:1rem"><button class="bt bt--pequeno" type="submit">Adicionar</button></form><div class="lista-linhas" data-tarefas>' + tarefas() + '</div></div>' +
       '</div></div>';

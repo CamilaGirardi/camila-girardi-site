@@ -6,7 +6,7 @@ const path = require('path');
 const D = require('./dados');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
-const VERSAO = '1.11';
+const VERSAO = '1.12';
 const { clinica: C } = D;
 const v = (s) => `${s}?v=${VERSAO}`;
 
@@ -790,6 +790,8 @@ function configJS() {
     whatsapp: C.whatsapp,
     email: C.email,
     nome: C.nome,
+    profissional: C.profissional,
+    conselho: C.conselho,
     agenda: C.agenda,
     procedimentos: procs,
     objetivos: D.objetivos.map((o) => ({ ...o, sugere: o.sugere.map((s) => ({ slug: s, nome: proc(s).nome })), avaliacaoNome: proc(o.avaliacao).nome })),

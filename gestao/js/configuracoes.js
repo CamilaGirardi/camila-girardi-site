@@ -12,6 +12,7 @@
       ['Metas do mês', ['metaFaturamento', 'metaAtendimentos']],
       ['Relacionamento', ['sumidaMeses', 'recompensaIndicacao', 'recompensaValor', 'validadeValeMeses', 'avaliarGoogle']],
       ['Política de faltas e nota fiscal', ['politicaFaltas', 'linkNfse']],
+      ['Geladeira e limpeza', ['tempMin', 'tempMax', 'itensLimpezaDiaria', 'itensLimpezaTerminal']],
     ],
     horarios: [
       ['Horário de atendimento (o site só oferece horários dentro destes)', ['segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado', 'domingo']],
@@ -21,7 +22,7 @@
   var ROTULOS = { nomeClinica: 'Nome da clínica', emailClinica: 'E-mail da clínica', emailAdmin: 'E-mail da administradora', whatsapp: 'WhatsApp (55 + DDD + número)', endereco: 'Endereço',
     pixChave: 'Chave Pix', pixNome: 'Nome no Pix', pixCidade: 'Cidade no Pix', prazoSinalHoras: 'Prazo para pagar o sinal (horas)', metaFaturamento: 'Meta de faturamento (R$)', metaAtendimentos: 'Meta de atendimentos',
     sumidaMeses: 'Cliente “sumida” depois de (meses)', recompensaIndicacao: 'Recompensa por indicação (texto)', recompensaValor: 'Crédito por indicação (R$)', validadeValeMeses: 'Validade do vale-presente (meses)', avaliarGoogle: 'Link de avaliação no Google',
-    politicaFaltas: 'Política de faltas (texto curto)', linkNfse: 'Portal da NFS-e', segunda: 'Segunda', terca: 'Terça', quarta: 'Quarta', quinta: 'Quinta', sexta: 'Sexta', sabado: 'Sábado', domingo: 'Domingo',
+    politicaFaltas: 'Política de faltas (texto curto)', tempMin: 'Temperatura mínima da geladeira (°C)', tempMax: 'Temperatura máxima da geladeira (°C)', itensLimpezaDiaria: 'Itens da limpeza diária (um por linha)', itensLimpezaTerminal: 'Itens da limpeza terminal (um por linha)', linkNfse: 'Portal da NFS-e', segunda: 'Segunda', terca: 'Terça', quarta: 'Quarta', quinta: 'Quinta', sexta: 'Sexta', sabado: 'Sábado', domingo: 'Domingo',
     intervaloMin: 'Intervalo entre atendimentos (min)', passoMin: 'Horários de quanto em quanto (min)', diasAFrente: 'Dias à frente no site', antecedenciaHoras: 'Antecedência mínima (horas)', prazoRemarcarHoras: 'A cliente remarca ou cancela sozinha até (horas antes)' };
   var MSGS = [
     ['Lembretes', ['lembrete72h', 'lembrete24h', 'lembreteDia'], 'msgLembrete'],
@@ -63,8 +64,8 @@
   }
   function grupo(t, ks) {
     return '<fieldset class="cartao" style="margin:0"><legend style="font-weight:600;padding:0 4px">' + esc(t) + '</legend><div class="grade-form">' + ks.map(function (k) {
-      var longo = k === 'politicaFaltas' || k === 'endereco';
-      return '<label class="campo' + (longo ? ' inteiro' : '') + '"><span>' + esc(ROTULOS[k] || k) + '</span>' + (k === 'politicaFaltas' ? '<textarea name="' + k + '" maxlength="1000">' + esc(valor(k)) + '</textarea>' : '<input name="' + k + '" value="' + esc(valor(k)) + '" maxlength="1000"' + (/Min$|Horas$|Meses$|meta|Valor$|diasAFrente/.test(k) ? ' inputmode="decimal"' : '') + (k === 'segunda' ? ' placeholder="08:00-12:00, 13:00-19:00"' : '') + '>') +
+      var longo = k === 'politicaFaltas' || k === 'endereco' || /^itensLimpeza/.test(k);
+      return '<label class="campo' + (longo ? ' inteiro' : '') + '"><span>' + esc(ROTULOS[k] || k) + '</span>' + (k === 'politicaFaltas' || /^itensLimpeza/.test(k) ? '<textarea name="' + k + '" maxlength="1000">' + esc(valor(k)) + '</textarea>' : '<input name="' + k + '" value="' + esc(valor(k)) + '" maxlength="1000"' + (/Min$|Horas$|Meses$|meta|Valor$|diasAFrente|^temp/.test(k) ? ' inputmode="decimal"' : '') + (k === 'segunda' ? ' placeholder="08:00-12:00, 13:00-19:00"' : '') + '>') +
         (desc(k) && !/^(terca|quarta|quinta|sexta|sabado|domingo)$/.test(k) ? '<small class="suave">' + esc(desc(k)) + '</small>' : '') + '</label>';
     }).join('') + '</div></fieldset>';
   }

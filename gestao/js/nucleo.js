@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var CG = window.CG || {};
-  var P = window.CGP = { modulos: {}, colecoes: ['clientes', 'agendamentos', 'financeiro', 'tarefas', 'procedimentos', 'estoque', 'movimentos', 'pacotes', 'orcamentos', 'caixa'] };
+  var P = window.CGP = { modulos: {}, colecoes: ['clientes', 'agendamentos', 'financeiro', 'tarefas', 'procedimentos', 'estoque', 'movimentos', 'pacotes', 'orcamentos', 'caixa', 'temperaturas', 'limpezas'] };
   var K = { fila: 'cgp-fila', equipe: 'cgp-equipe', sessao: 'cgp-sessao', aparelho: 'cgp-aparelho', dados: 'cgp-dados', pend: 'cgp-pendentes', desde: 'cgp-desde', cat: 'cgp-catalogo', ultima: 'cgp-ultima-sync' };
 
   // ---------------------------------------------------------------- utilidades
@@ -69,7 +69,7 @@
   // grava no aparelho e marca para enviar
   P.salvar = function (col, item, silencioso) {
     item = Object.assign({}, item);
-    if (!item.id) item.id = P.novoId({ clientes: 'C', agendamentos: 'A', financeiro: 'F', tarefas: 'T', estoque: 'E', movimentos: 'M', pacotes: 'K', orcamentos: 'O' }[col]);
+    if (!item.id) item.id = P.novoId({ clientes: 'C', agendamentos: 'A', financeiro: 'F', tarefas: 'T', estoque: 'E', movimentos: 'M', pacotes: 'K', orcamentos: 'O', limpezas: 'L' }[col]);
     if (!item.criadoEm) item.criadoEm = P.agoraTxt();
     item.updatedAt = Math.max(Date.now(), (Number(item.updatedAt) || 0) + 1);
     dados[col][item.id] = item; pend[col][item.id] = item;
