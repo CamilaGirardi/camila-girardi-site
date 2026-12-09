@@ -64,7 +64,8 @@ if (!S.temCodigo()) { console.log('FALHA  código do servidor não encontrado em
     verificar((await pg.textContent('[data-ok]')).includes('Pedido recebido'), 'cliente vê "Pedido recebido"');
     const ag = g.ags()[0];
     verificar(ag && ag.data === dia && ag.hora === hora && ag.status === 'Pendente' && ag.nome === 'Maria Teste', 'pedido gravado na planilha como Pendente');
-    await pg.waitForSelector('[data-hora]');
+    // o dia pode ficar sem nenhum horário livre (ex.: pedido no fim da tarde): aí aparece o aviso de "sem horário"
+    await pg.waitForSelector('[data-hora], [data-sem-horario]:not([hidden])');
     verificar(!(await pg.$(`[data-dia="${dia}"][aria-pressed="true"]`)) || !(await pg.$(`[data-hora="${hora}"]`)), 'o horário some da lista depois do pedido');
     await pg.screenshot({ path: path.join(SAIDA, 'etapa4-pedido-celular.png'), fullPage: false });
     await pg.close();

@@ -17,7 +17,7 @@ const clinica = {
   whatsappTexto: '(45) 99999-1249',
   email: 'girardi531@hotmail.com',
   instagram: 'enfcamilagirardi',
-  site: 'https://camilagirardi.com.br',
+  site: 'https://esteticacamilagirardi.com.br',
   horarioTexto: 'Segunda a sábado, das 8h às 19h, somente com hora marcada',
   // usado pelo agendamento enquanto o servidor não está ligado (o painel passa a mandar)
   agenda: {

@@ -34,7 +34,7 @@ function seo() {
   const sitemap = fs.readFileSync(path.join(RAIZ, 'sitemap.xml'), 'utf8');
   verificar(sitemap.includes('/procedimentos/microagulhamento/'), 'sitemap tem páginas de procedimento');
   verificar(!sitemap.includes('pre-anamnese') && !sitemap.includes('/pesquisa/') && !sitemap.includes('o-que-esperar-da-primeira-avaliacao'), 'sitemap sem páginas privadas e rascunhos');
-  verificar(/Sitemap: https:\/\/camilagirardi\.com\.br\/sitemap\.xml/.test(fs.readFileSync(path.join(RAIZ, 'robots.txt'), 'utf8')), 'robots.txt aponta o sitemap');
+  verificar(/Sitemap: https:\/\/esteticacamilagirardi\.com\.br\/sitemap\.xml/.test(fs.readFileSync(path.join(RAIZ, 'robots.txt'), 'utf8')), 'robots.txt aponta o sitemap');
   const man = JSON.parse(fs.readFileSync(path.join(RAIZ, 'site.webmanifest'), 'utf8'));
   verificar(man.icons.length === 3 && man.theme_color, 'site.webmanifest válido');
   const titulos = new Set(); let semDesc = 0, dup = 0;

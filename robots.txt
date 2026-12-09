@@ -6,4 +6,4 @@ Disallow: /pesquisa/
 Disallow: /acao/
 Disallow: /meu-horario/
 
-Sitemap: https://camilagirardi.com.br/sitemap.xml
+Sitemap: https://esteticacamilagirardi.com.br/sitemap.xml
