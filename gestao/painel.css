@@ -262,3 +262,20 @@ button.selo:hover { filter: brightness(.96); text-decoration: underline; }
 .comparar figure { margin: 0; }
 .comparar img { width: 100%; border-radius: 12px; background: #ECE3DB; min-height: 120px; display: block; }
 @media print { .camera, .galeria { display: none !important; } }
+
+/* agenda: grade do dia com todos os horários */
+.grade-dia { display: grid; gap: 4px; }
+.slot { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: stretch; min-height: 44px; }
+.slot-h { font-variant-numeric: tabular-nums; font-weight: 600; font-size: .88rem; padding-top: 12px; color: var(--tinta-suave); }
+.slot-c { display: grid; gap: 4px; border-top: 1px solid #EFE6DE; padding-top: 4px; min-width: 0; }
+.slot-c .ev { margin: 0; }
+.slot--ocupado .slot-h { color: var(--tinta); }
+.livre-bt { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 6px 12px; border: 1px dashed #9CC3A6; background: #F1F8F3; color: #23613A; border-radius: 10px; cursor: pointer; font: inherit; font-size: .88rem; text-align: left; }
+.livre-bt:hover { background: #E3F1E7; }
+.livre-txt { display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 10px; background: #F1F8F3; color: #23613A; font-size: .88rem; }
+.slot--cont .cont { display: flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 10px; background: #F6EFE9; color: var(--tinta-suave); font-size: .84rem; }
+.slot--fora .vazio, .slot--passou .vazio { display: flex; align-items: center; min-height: 36px; font-size: .84rem; }
+.slot--passou .livre-bt, .slot--passou .livre-txt { opacity: .6; }
+.dia-cab .livres { display: block; font-size: .72rem; color: #23613A; font-weight: 600; }
+.divisao .blocos { margin-bottom: 4px; }
+tfoot th { border-top: 2px solid #E6DAD0; }

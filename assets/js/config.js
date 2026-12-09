@@ -1,6 +1,6 @@
 // Gerado por ferramentas/site/gerar.js — não editar à mão.
 window.CG = {
- "versao": "1.7",
+ "versao": "1.8",
  "api": "https://script.google.com/macros/s/AKfycbw-lvzfAUXYWbTzaPrXJkZfX-x9jpSdqNw0k8FPwqO-qiAplh3T_EgmdXJEaUxrto7nsQ/exec",
  "whatsapp": "5545999991249",
  "email": "girardi531@hotmail.com",

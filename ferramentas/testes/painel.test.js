@@ -61,7 +61,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     const pc = await contexto(COMPUTADOR);
     let pg = await abrir(pc, '/gestao/');
     verificar(await pg.isVisible('form[data-etapa="senha"]'), 'tela de entrada aparece');
-    verificar((await pg.textContent('.versao')).includes('V1.7'), 'versão visível na entrada');
+    verificar((await pg.textContent('.versao')).includes('V1.8'), 'versão visível na entrada');
     await conferir(pg, 'entrada');
     await pg.screenshot({ path: path.join(SAIDA, 'etapa5-entrada-computador.png') });
     await pg.click('[data-ir="link"]');
@@ -102,7 +102,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
     console.log('Início');
     await pg.waitForSelector('[data-confirmar]');
-    verificar((await pg.textContent('.menu .rodape')).includes('V1.7'), 'versão visível no painel');
+    verificar((await pg.textContent('.menu .rodape')).includes('V1.8'), 'versão visível no painel');
     verificar((await pg.textContent('[data-conteudo]')).includes('Maria Site'), 'pedido do site aparece no Início');
     await pg.fill('#nova-tarefa', 'Comprar luvas');
     await pg.press('#nova-tarefa', 'Enter');
@@ -151,6 +151,9 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
     console.log('Agenda');
     await pg.click('.menu a[href="#agenda"]');
+    await pg.waitForSelector('.grade-dia');
+    verificar(true, 'Agenda abre no dia, com todos os horários');
+    await pg.click('[data-vista="semana"]');
     await pg.waitForSelector('.semana');
     verificar((await pg.textContent('.semana')).includes('Maria Site') || DIA > iso(new Date(Date.now() + 6 * 864e5)), 'atendimento aparece na semana');
     await pg.click('[data-novo]');
@@ -252,7 +255,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await pg.waitForURL(/painel\.html/);
     await sincronizado(pg);
     verificar(await pg.evaluate(() => !localStorage.getItem('cgp-aparelho')), 'sem marcar "lembrar": aparelho não fica lembrado');
-    for (const [rota, sel, nome] of [['inicio', '.numeros', 'inicio'], ['clientes', '[data-cli]', 'clientes'], ['agenda', '.semana', 'agenda'], ['financeiro', '.abas', 'financeiro']]) {
+    for (const [rota, sel, nome] of [['inicio', '.numeros', 'inicio'], ['clientes', '[data-cli]', 'clientes'], ['agenda', '.grade-dia', 'agenda'], ['financeiro', '.abas', 'financeiro']]) {
       await pg.evaluate((r) => { location.hash = r; }, rota);
       await pg.waitForSelector(sel);
       await conferir(pg, nome, 'celular');
@@ -269,6 +272,8 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     verificar(await pg.isVisible('.menu a[href="#agenda"]'), 'celular: menu abre pelo botão');
     await pg.screenshot({ path: path.join(SAIDA, 'etapa5-menu-celular.png') });
     await pg.click('.menu a[href="#agenda"]');
+    await pg.waitForSelector('.grade-dia');
+    await pg.click('[data-vista="semana"]');
     await pg.waitForSelector('.semana');
     await pg.click('.semana .ev');
     await pg.waitForSelector('.janela');

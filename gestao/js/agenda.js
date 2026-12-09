@@ -1,4 +1,4 @@
-// Agenda: mês, semana e dia; pedidos do site; lembretes de amanhã; novo agendamento; compromissos da agenda Google (em cinza);
+// Agenda: mês, semana e dia (o dia mostra todos os horários, livres e ocupados); pedidos do site; lembretes de amanhã; novo agendamento; compromissos da agenda Google (em cinza);
 // link da pré-anamnese por e-mail ou WhatsApp.
 (function () {
   'use strict';
@@ -212,7 +212,7 @@
   };
 
   // ------------------------------------------------------------ telas
-  var vista = 'semana', foco = null;
+  var vista = 'dia', foco = null;
   function inicioSemana(s) { var d = P.dataDe(s), dia = d.getDay(); return P.somarDias(s, dia === 0 ? -6 : 1 - dia); }
   function evento(a) {
     var cls = a.status === 'Aguardando sinal' ? 'Aguardando' : a.status;
@@ -258,7 +258,8 @@
     if (doDia(P.somarDias(ini, 6)).length) dias.push(P.somarDias(ini, 6));
     return '<div class="cartao calendario"><div class="semana" style="--dias:' + dias.length + '">' + dias.map(function (s) {
       var d = P.dataDe(s), ev = doDia(s), gg = googleDoDia(s);
-      return '<div class="dia"><button type="button" class="dia-cab' + (s === h ? ' hoje' : '') + '" data-dia="' + s + '"><span>' + P.SEMANA[d.getDay()] + '</span><strong>' + d.getDate() + '</strong><span class="visually-hidden"> de ' + P.MESES[d.getMonth()] + '</span></button>' +
+      var nl = s >= h ? livresDoDia(s) : 0;
+      return '<div class="dia"><button type="button" class="dia-cab' + (s === h ? ' hoje' : '') + '" data-dia="' + s + '"><span>' + P.SEMANA[d.getDay()] + '</span><strong>' + d.getDate() + '</strong><span class="visually-hidden"> de ' + P.MESES[d.getMonth()] + '</span>' + (nl ? '<span class="livres">' + nl + ' livre' + (nl > 1 ? 's' : '') + '</span>' : '') + '</button>' +
         '<div class="eventos">' + (ev.length || gg.length ? ev.map(evento).join('') + gg.map(function (e) { return eventoGoogle(e, google.eventos.indexOf(e)); }).join('') : '<span class="vazio pequeno">Livre</span>') + '</div></div>';
     }).join('') + '</div></div>';
   }
@@ -274,13 +275,50 @@
     }
     return '<div class="cartao calendario"><div class="mes">' + html + '</div></div>';
   }
+  // horário de atendimento do dia (Configurações): [[ini, fim], ...] em minutos
+  var PASSO = 30;
+  function faixasDia(s) {
+    var t = ((P.catalogo().config || {}).horarios || [])[P.dataDe(s).getDay()] || '', out = [];
+    String(t).split(/[,;]/).forEach(function (f) { var m = /(\d{1,2}):(\d{2})\s*[-–a]+\s*(\d{1,2}):(\d{2})/.exec(f); if (m) out.push([+m[1] * 60 + +m[2], +m[3] * 60 + +m[4]]); });
+    return out;
+  }
+  function fimDe(a) { var i = P.paraMin(a.hora); return a.fim ? P.paraMin(a.fim) : i + (Number(a.duracaoMin) || 60); }
+  // grade do dia: cada horário de 30 em 30 minutos, livre ou ocupado
+  function grade(s) {
+    var fx = faixasDia(s), ev = P.agendamentos(function (a) { return a.data === s && P.ocupa(a); }), gg = googleDoDia(s);
+    var ocup = ev.map(function (a) { return { ini: P.paraMin(a.hora), fim: fimDe(a), a: a }; })
+      .concat(gg.filter(function (e) { return !e.diaTodo; }).map(function (e) { return { ini: P.paraMin(e.inicio), fim: P.paraMin(e.fim), g: e }; }));
+    var tempos = {};
+    fx.forEach(function (f) { for (var t = f[0]; t < f[1]; t += PASSO) tempos[t] = 1; });
+    ocup.forEach(function (o) { tempos[o.ini] = 1; });
+    var agora = s === P.hoje() ? P.paraMin(new Date().toTimeString().slice(0, 5)) : s < P.hoje() ? 24 * 60 : -1;
+    return Object.keys(tempos).map(Number).sort(function (x, y) { return x - y; }).map(function (t) {
+      var comeca = ocup.filter(function (o) { return o.ini >= t && o.ini < t + PASSO; }),
+        cobre = ocup.filter(function (o) { return o.ini < t && o.fim > t; }),
+        aberto = fx.some(function (f) { return t >= f[0] && t < f[1]; });
+      return { t: t, comeca: comeca, cobre: cobre, livre: !comeca.length && !cobre.length && aberto, passou: t + PASSO <= agora, aberto: aberto };
+    });
+  }
+  function livresDoDia(s) { return grade(s).filter(function (x) { return x.livre && !x.passou; }).length; }
+  P.gradeDoDia = grade;
   function dia() {
-    var ev = P.agendamentos(function (a) { return a.data === foco; }), gg = googleDoDia(foco);
-    var linhas = ev.map(function (a) { return { h: a.hora, html: '<div>' + evento(a) + '</div>' }; }).concat(gg.map(function (e) { return { h: e.diaTodo ? '00:00' : e.inicio, html: '<div>' + eventoGoogle(e, google.eventos.indexOf(e)) + '</div>' }; }))
-      .sort(function (x, y) { return x.h < y.h ? -1 : x.h > y.h ? 1 : 0; });
-    return '<div class="cartao dia-lista"><h2 style="margin-bottom:12px">' + P.SEMANA_LONGA[P.dataDe(foco).getDay()] + ', ' + P.br(foco) + '</h2>' +
-      (linhas.length ? '<div class="lista-linhas">' + linhas.map(function (x) { return x.html; }).join('') + '</div>' : '<p class="vazio">Nenhum atendimento neste dia.</p>') +
-      (P.admin() ? '<div class="botoes" style="margin-top:12px"><button class="bt bt--contorno bt--pequeno" type="button" data-novo-dia>+ Agendar neste dia</button></div>' : '') + '</div>';
+    var g = grade(foco), adm = P.admin(), fechado = !faixasDia(foco).length;
+    var outros = P.agendamentos(function (a) { return a.data === foco && !P.ocupa(a); }), diaTodo = googleDoDia(foco).filter(function (e) { return e.diaTodo; });
+    var nl = g.filter(function (x) { return x.livre && !x.passou; }).length, no = g.filter(function (x) { return !x.livre && (x.comeca.length || x.cobre.length); }).length;
+    var linhas = g.map(function (x) {
+      var hora = P.paraHora(x.t), cont;
+      if (x.comeca.length) cont = x.comeca.map(function (o) { return o.a ? evento(o.a) : eventoGoogle(o.g, google.eventos.indexOf(o.g)); }).join('');
+      else if (x.cobre.length) { var o = x.cobre[0]; cont = '<span class="cont">Ocupado · continuação ' + (o.a ? 'de ' + esc(o.a.nome) + ' (' + esc(o.a.hora) + ')' : 'de ' + esc(o.g.titulo)) + '</span>'; }
+      else if (x.livre) cont = x.passou ? '<span class="vazio">Livre (já passou)</span>' : adm ? '<button type="button" class="livre-bt" data-livre="' + hora + '"><b>Livre</b><span>+ Agendar às ' + hora + '</span></button>' : '<span class="livre-txt"><b>Livre</b></span>';
+      else cont = '<span class="vazio">Fora do horário de atendimento</span>';
+      return '<div class="slot' + (x.livre ? ' slot--livre' : x.comeca.length ? ' slot--ocupado' : x.cobre.length ? ' slot--cont' : ' slot--fora') + (x.passou ? ' slot--passou' : '') + '"><span class="slot-h">' + hora + '</span><div class="slot-c">' + cont + '</div></div>';
+    }).join('');
+    return '<div class="cartao dia-lista"><h2 style="margin-bottom:4px">' + P.SEMANA_LONGA[P.dataDe(foco).getDay()] + ', ' + P.br(foco) + '</h2>' +
+      '<p class="suave pequeno" style="margin:0 0 12px" data-resumo-dia>' + (fechado ? 'Dia sem horário de atendimento (veja Configurações › Horários).' : nl + ' horário' + (nl === 1 ? '' : 's') + ' livre' + (nl === 1 ? '' : 's') + ' · ' + no + ' ocupado' + (no === 1 ? '' : 's') + ' (de 30 em 30 minutos)') + '</p>' +
+      (diaTodo.length ? '<div class="lista-linhas" style="margin-bottom:8px">' + diaTodo.map(function (e) { return '<div>' + eventoGoogle(e, google.eventos.indexOf(e)) + '</div>'; }).join('') + '</div>' : '') +
+      '<div class="grade-dia">' + (g.length ? linhas : '<p class="vazio">Nenhum atendimento neste dia.</p>') + '</div>' +
+      (outros.length ? '<h3 class="pequeno" style="margin:14px 0 6px">Cancelados e recusados</h3><div class="lista-linhas">' + outros.map(function (a) { return '<div>' + evento(a) + '</div>'; }).join('') + '</div>' : '') +
+      (adm ? '<div class="botoes" style="margin-top:12px"><button class="bt bt--contorno bt--pequeno" type="button" data-novo-dia>+ Agendar neste dia</button></div>' : '') + '</div>';
   }
   function titulo() {
     var d = P.dataDe(foco);
@@ -314,6 +352,7 @@
       var b = e.target.closest('button, a'); if (!b) return;
       if (b.hasAttribute('data-novo')) P.novoAgendamento({ data: vista === 'dia' ? foco : P.hoje() });
       else if (b.hasAttribute('data-novo-dia')) P.novoAgendamento({ data: foco });
+      else if (b.hasAttribute('data-livre')) P.novoAgendamento({ data: foco, hora: b.getAttribute('data-livre') });
       else if (b.hasAttribute('data-ag')) P.abrirAgendamento(b.getAttribute('data-ag'));
       else if (b.hasAttribute('data-google')) verGoogle(+b.getAttribute('data-google'));
       else if (b.hasAttribute('data-confirmar')) P.acaoAg(b.getAttribute('data-confirmar'), 'confirmar');
