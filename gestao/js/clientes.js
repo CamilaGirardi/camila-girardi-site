@@ -150,7 +150,7 @@
       '<button class="bt bt--link voltar-lista" data-voltar style="align-self:flex-start">‹ Voltar à lista</button>' +
       '<div class="ficha-topo"><span class="iniciais" aria-hidden="true">' + esc(P.iniciais(c.nome)) + '</span><div class="nome"><h2>' + esc(c.nome) + '</h2><span class="suave pequeno">' + esc([P.telefoneBr(c.telefone), c.email].filter(Boolean).join(' · ') || 'sem contato') + '</span></div>' +
       '<div class="acoes" style="display:flex;flex-wrap:wrap;gap:8px">' + (c.telefone ? '<a class="bt bt--contorno bt--pequeno" target="_blank" rel="noopener" href="' + esc(P.whats(c.telefone, 'Olá, ' + P.primeiroNome(c.nome) + '!')) + '">WhatsApp</a>' : '') +
-      (adm ? '<button class="bt bt--pequeno" data-agendar>Agendar</button><button class="bt bt--contorno bt--pequeno" data-editar>Editar</button><button class="bt bt--link" data-excluir>Excluir</button>' : '') + '</div></div>' +
+      (adm ? '<button class="bt bt--pequeno" data-agendar>Agendar</button>' + (P.novoOrcamento ? '<button class="bt bt--contorno bt--pequeno" type="button" data-orcar>+ Orçamento</button>' : '') + '<button class="bt bt--contorno bt--pequeno" data-editar>Editar</button><button class="bt bt--link" data-excluir>Excluir</button>' : '') + '</div></div>' +
       (saude && saude.id === c.id && saude.alerta ? '<div class="alerta-saude" role="note"><b>Atenção à saúde:</b> ' + esc(saude.alerta) + '</div>' : '') +
       '<div class="abas" role="tablist" aria-label="Partes da ficha">' + abas.map(function (a) { return '<button type="button" role="tab" data-aba="' + a[0] + '" aria-selected="' + (aba === a[0]) + '">' + a[1] + '</button>'; }).join('') + '</div>' +
       '<div role="tabpanel">' + corpo + '</div></div>';
@@ -310,6 +310,7 @@
       else if (c && b.hasAttribute('data-lgpd-exportar')) P.exportarCliente(c.id);
       else if (c && b.hasAttribute('data-lgpd-apagar')) P.apagarCliente(c.id, function () { hist = null; });
       else if (c && b.hasAttribute('data-agendar')) P.novoAgendamento({ clienteId: c.id });
+      else if (c && b.hasAttribute('data-orcar')) P.novoOrcamento({ clienteId: c.id });
       else if (c && b.hasAttribute('data-editar')) P.novaCliente(c);
       else if (c && b.hasAttribute('data-excluir')) {
         P.confirmar('Excluir cliente', 'Excluir o cadastro de ' + c.nome + '? Os atendimentos e lançamentos continuam na agenda e no financeiro.', 'Excluir', true).then(function (sim) {

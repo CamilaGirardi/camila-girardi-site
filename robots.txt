@@ -4,5 +4,6 @@ Disallow: /gestao/
 Disallow: /pre-anamnese/
 Disallow: /pesquisa/
 Disallow: /acao/
+Disallow: /meu-horario/
 
 Sitemap: https://camilagirardi.com.br/sitemap.xml

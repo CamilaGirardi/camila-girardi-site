@@ -6,7 +6,7 @@ const path = require('path');
 const D = require('./dados');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
-const VERSAO = '1.8';
+const VERSAO = '1.9';
 const { clinica: C } = D;
 const v = (s) => `${s}?v=${VERSAO}`;
 
@@ -697,6 +697,15 @@ function preAnamnese() {
   <fieldset><legend>Gestação e amamentação</legend>${perguntas(1, 'Pergunta sobre gestação')}</fieldset>
   <fieldset><legend>Pele e procedimentos anteriores</legend>${perguntas(3, 'Pergunta sobre a pele')}</fieldset>
   <label class="marcar"><input type="checkbox" name="aceite" required><span>Declaro que as informações são verdadeiras e autorizo o uso delas para a segurança do meu atendimento, conforme a <a href="../privacidade/" target="_blank">Política de Privacidade</a>. ${ph('[Texto do termo — Camila]')}</span></label>
+  <fieldset data-termo><legend>Termo de consentimento (opcional agora)</legend>
+    <p class="pequeno">Se preferir, assine já pelo celular; senão, você assina no dia, na clínica.</p>
+    <div class="termo-texto">${ph('[Texto do termo de consentimento do procedimento — escrito pela Camila]')}</div>
+    <label class="marcar"><input type="checkbox" name="termo"><span>Li o termo de consentimento e concordo com ele.</span></label>
+    <div class="assinatura-campo"><span class="pequeno" id="rot-assinatura">Assine com o dedo (ou com o mouse) no espaço abaixo:</span>
+      <canvas data-assinatura width="600" height="200" role="img" aria-labelledby="rot-assinatura"></canvas>
+      <button type="button" class="botao botao--contorno botao--pequeno" data-limpar-assinatura>Limpar assinatura</button></div>
+    <input type="hidden" name="assinatura" value="">
+  </fieldset>
   <div class="caixa caixa--erro" data-erro role="alert" hidden></div>
   <button class="botao" type="submit">Enviar respostas</button>
   <div class="caixa caixa--ok" data-ok role="status" hidden></div>
@@ -727,6 +736,20 @@ function pesquisa() {
 
 // Página dos botões dos e-mails: mostra o que vai acontecer e só age depois do clique
 // (evita que o antivírus do e-mail, ao abrir o link, confirme ou cancele algo sozinho).
+// Meu horário: a cliente remarca ou cancela sozinha pelo link do e-mail (até o prazo da Camila)
+function meuHorario() {
+  const corpo = `<div class="secao"><div class="estreito">
+<div class="caixa caixa--info" data-mh-status role="status">Abrindo o seu agendamento…</div>
+<div class="acao-cartao" data-mh hidden></div>
+<div class="caixa caixa--ok" data-mh-ok role="status" hidden></div>
+<div class="caixa caixa--erro" data-mh-erro role="alert" hidden></div>
+<p class="pequeno suave" style="margin-top:24px">Dúvidas? <a href="https://wa.me/${C.whatsapp}" target="_blank" rel="noopener">Fale com a Camila no WhatsApp</a>. <a href="../politica-de-faltas/">Política de faltas e cancelamento</a>.</p>
+</div></div>`;
+  layout({ caminho: 'meu-horario/', titulo: 'Meu horário', descricao: 'Remarque ou cancele o seu agendamento pelo link do e-mail.', corpo, noindex: true, sitemap: false, migalhas: [['Meu horário', 'meu-horario/']], scripts: ['assets/js/meu-horario.js'] });
+  const pg = paginas[paginas.length - 1];
+  pg.html = comCabecalho(pg.html, cab('Agendamento', 'Meu horário', 'Remarque ou cancele com poucos toques.'));
+}
+
 function acaoPagina() {
   const corpo = `<div class="secao"><div class="estreito">
 <div class="caixa caixa--info" data-acao-status role="status">Conferindo o link…</div>
@@ -781,7 +804,7 @@ function extras() {
   const hoje = '2026-12-07';
   const urls = paginas.filter((p) => p.sitemap).map((p) => `  <url><loc>${C.site}/${p.caminho}</loc><lastmod>${hoje}</lastmod><priority>${p.prioridade}</priority></url>`).join('\n');
   fs.writeFileSync(path.join(RAIZ, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
-  fs.writeFileSync(path.join(RAIZ, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /gestao/\nDisallow: /pre-anamnese/\nDisallow: /pesquisa/\nDisallow: /acao/\n\nSitemap: ${C.site}/sitemap.xml\n`);
+  fs.writeFileSync(path.join(RAIZ, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /gestao/\nDisallow: /pre-anamnese/\nDisallow: /pesquisa/\nDisallow: /acao/\nDisallow: /meu-horario/\n\nSitemap: ${C.site}/sitemap.xml\n`);
   fs.writeFileSync(path.join(RAIZ, 'site.webmanifest'), JSON.stringify({
     name: C.nome, short_name: 'Camila Girardi', lang: 'pt-BR', start_url: './', scope: './', display: 'standalone',
     background_color: '#F8F2EC', theme_color: '#7A4E3E',
@@ -812,6 +835,7 @@ meusDados();
 preAnamnese();
 pesquisa();
 acaoPagina();
+meuHorario();
 pagina404();
 configJS();
 

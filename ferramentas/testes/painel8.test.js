@@ -1,4 +1,4 @@
-// V1.8 no navegador, com o código REAL do servidor (Google simulado):
+// V1.9 no navegador, com o código REAL do servidor (Google simulado):
 // Financeiro › Lucro e divisão (dia, semana, mês; custos x despesas; 50% poupança / 50% conta; registrar o que foi guardado),
 // Agenda com todos os horários do dia (livres e ocupados) e a volta completa por TODAS as telas do painel,
 // no computador e no celular: sem erro de JavaScript, sem problema de acessibilidade, sem rolagem lateral. Prints.
@@ -102,9 +102,9 @@ const limpo = (t) => String(t).replace(/\s+/g, ' ');
     console.log('Financeiro › Lucro e divisão');
     const ctx = await contexto(COMPUTADOR);
     let pg = await abrir(ctx, '/gestao/');
-    verificar((await pg.textContent('.versao')).includes('V1.8'), 'versão V1.8 na entrada');
+    verificar((await pg.textContent('.versao')).includes('V1.9'), 'versão V1.9 na entrada');
     await entrar(pg, C);
-    verificar((await pg.textContent('.menu .rodape')).includes('V1.8'), 'versão V1.8 no painel');
+    verificar((await pg.textContent('.menu .rodape')).includes('V1.9'), 'versão V1.9 no painel');
     await ir(pg, 'financeiro', '[data-per]');
     verificar(await pg.getAttribute('[data-aba="resultado"]', 'aria-selected') === 'true', 'Financeiro abre em "Lucro e divisão"');
     verificar(await pg.getAttribute('[data-per="dia"]', 'aria-pressed') === 'true', 'começa no dia de hoje');
@@ -205,6 +205,7 @@ const limpo = (t) => String(t).replace(/\s+/g, ' ');
     console.log('Painel inteiro: computador');
     const ROTAS = ['inicio', 'clientes', 'clientes/' + ags[0].clienteId, 'agenda', 'agenda/semana/' + DIA, 'agenda/mes/' + DIA, 'atendimento', 'atendimento/' + ags[0].id,
       'financeiro/resultado', 'financeiro/lancamentos', 'financeiro/receber', 'financeiro/pagar', 'financeiro/fluxo', 'financeiro/clientes', 'financeiro/categorias',
+      'financeiro/caixa', 'orcamentos', 'relatorios', 'relacionamento/campanhas', 'configuracoes/despesas',
       'procedimentos', 'relacionamento', 'tarefas', 'documentos', 'lgpd', 'resultado', 'parceria', 'calculadoras',
       'configuracoes', 'configuracoes/sistema', 'configuracoes/registro', 'ajuda'];
     const pc = await contexto(COMPUTADOR);

@@ -196,7 +196,7 @@ bloco('Lembretes (72 h, 24 h e manhã do dia)', () => {
   g.definirAgora('2026-12-11 15:00'); g.rodar('rotinaHoraria'); g.definirAgora('2026-12-11 16:00'); g.rodar('rotinaHoraria');
   verificar(lembretes().length === 1 && /chegando/.test(lembretes()[0].subject), '72 h antes: um lembrete (uma vez só)');
   const lem = lembretes()[0];
-  verificar(g.links(lem).filter((u) => u.includes('acao/')).length === 2, 'lembrete traz "Confirmo presença" e "Preciso remarcar"');
+  verificar(g.links(lem).filter((u) => u.includes('acao/')).length === 1 && g.links(lem).some((u) => /meu-horario\/\?t=[a-f0-9]{64}$/.test(u)), 'lembrete traz "Confirmo presença" e "Remarcar ou cancelar"');
   verificar(/politica-de-faltas/.test(lem.htmlBody), 'lembrete traz a política de faltas');
   g.definirAgora('2026-12-13 15:00'); g.rodar('rotinaHoraria'); g.definirAgora('2026-12-13 17:00'); g.rodar('rotinaHoraria');
   verificar(lembretes().length === 2 && /amanhã/.test(lembretes()[1].subject), '24 h antes: um lembrete');
@@ -214,12 +214,13 @@ bloco('Lembretes (72 h, 24 h e manhã do dia)', () => {
   confirmado(g2, { data: '2026-12-14', hora: '15:00' });
   g2.definirAgora('2026-12-11 15:00'); g2.rodar('rotinaHoraria');
   const l2 = g2.ultimo('maria@example.com', /chegando/);
-  const [tp, tr] = g2.links(l2).filter((u) => u.includes('acao/')).map((u) => u.split('t=')[1]);
+  const [tp] = g2.links(l2).filter((u) => u.includes('acao/')).map((u) => u.split('t=')[1]);
+  const tr = g2.ctx.novoLink_('acao', g2.ags()[0].id, 'remarcar', '2026-12-14 15:00'); // link antigo (e-mails de antes da versão 1.4)
   verificar(executar(g2, tp).ok && g2.ags()[0].presenca === 'Confirmada' && g2.ultimo(C, /Presença confirmada/), 'Confirmo presença: anota e avisa a clínica');
   g2.definirAgora('2026-12-13 15:00'); g2.rodar('rotinaHoraria');
   const l24 = g2.ultimo('maria@example.com', /amanhã/);
   verificar(l24 && !g2.links(l24).some((u) => u.includes('acao/') && g2.get({ acao: 'link', tipo: 'acao', t: u.split('t=')[1] }).titulo === 'Confirmar presença'), 'quem já confirmou não recebe o botão de novo');
-  verificar(executar(g2, tr).ok && g2.ags()[0].presenca === 'Quer remarcar' && g2.ags()[0].status === 'Confirmado', 'Preciso remarcar: avisa a clínica e mantém o horário até a Camila decidir');
+  verificar(executar(g2, tr).ok && g2.ags()[0].presenca === 'Quer remarcar' && g2.ags()[0].status === 'Confirmado', 'Preciso remarcar (links antigos): avisa a clínica e mantém o horário até a Camila decidir');
   verificar(g2.links(g2.ultimo(C, /Quer remarcar/)).some((u) => u.startsWith('https://wa.me/5545999001122')), 'clínica recebe o atalho do WhatsApp da cliente');
 
   const g3 = S.novo();

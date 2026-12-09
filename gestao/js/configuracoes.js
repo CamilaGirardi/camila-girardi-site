@@ -4,7 +4,7 @@
   'use strict';
   var P = window.CGP, esc = P.esc;
   var area = null, aba = 'clinica', cfg = null, info = {}, erro = '', historico = null, st = null, reg = null, regTipo = 'acesso', regBusca = '';
-  var ABAS = [['clinica', 'Clínica'], ['horarios', 'Horários'], ['mensagens', 'Mensagens automáticas'], ['equipe', 'Equipe'], ['despesas', 'Despesas fixas'], ['sistema', 'Sistema'], ['registro', 'Registro de acesso']];
+  var ABAS = [['clinica', 'Clínica'], ['horarios', 'Horários'], ['mensagens', 'Mensagens automáticas'], ['equipe', 'Equipe'], ['despesas', 'Despesas e taxas'], ['sistema', 'Sistema'], ['registro', 'Registro de acesso']];
   var GRUPOS = {
     clinica: [
       ['Dados da clínica', ['nomeClinica', 'emailClinica', 'emailAdmin', 'whatsapp', 'endereco']],
@@ -15,14 +15,14 @@
     ],
     horarios: [
       ['Horário de atendimento (o site só oferece horários dentro destes)', ['segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado', 'domingo']],
-      ['Agenda do site', ['intervaloMin', 'passoMin', 'diasAFrente', 'antecedenciaHoras']],
+      ['Agenda do site', ['intervaloMin', 'passoMin', 'diasAFrente', 'antecedenciaHoras', 'prazoRemarcarHoras']],
     ],
   };
   var ROTULOS = { nomeClinica: 'Nome da clínica', emailClinica: 'E-mail da clínica', emailAdmin: 'E-mail da administradora', whatsapp: 'WhatsApp (55 + DDD + número)', endereco: 'Endereço',
     pixChave: 'Chave Pix', pixNome: 'Nome no Pix', pixCidade: 'Cidade no Pix', prazoSinalHoras: 'Prazo para pagar o sinal (horas)', metaFaturamento: 'Meta de faturamento (R$)', metaAtendimentos: 'Meta de atendimentos',
     sumidaMeses: 'Cliente “sumida” depois de (meses)', recompensaIndicacao: 'Recompensa por indicação (texto)', recompensaValor: 'Crédito por indicação (R$)', validadeValeMeses: 'Validade do vale-presente (meses)', avaliarGoogle: 'Link de avaliação no Google',
     politicaFaltas: 'Política de faltas (texto curto)', linkNfse: 'Portal da NFS-e', segunda: 'Segunda', terca: 'Terça', quarta: 'Quarta', quinta: 'Quinta', sexta: 'Sexta', sabado: 'Sábado', domingo: 'Domingo',
-    intervaloMin: 'Intervalo entre atendimentos (min)', passoMin: 'Horários de quanto em quanto (min)', diasAFrente: 'Dias à frente no site', antecedenciaHoras: 'Antecedência mínima (horas)' };
+    intervaloMin: 'Intervalo entre atendimentos (min)', passoMin: 'Horários de quanto em quanto (min)', diasAFrente: 'Dias à frente no site', antecedenciaHoras: 'Antecedência mínima (horas)', prazoRemarcarHoras: 'A cliente remarca ou cancela sozinha até (horas antes)' };
   var MSGS = [
     ['Lembretes', ['lembrete72h', 'lembrete24h', 'lembreteDia'], 'msgLembrete'],
     ['Cuidados depois do atendimento', ['posAtendimento'], 'msgPos'],
@@ -134,7 +134,15 @@
     };
     return '<form class="cartao" data-form-despesas novalidate><p class="suave" style="margin-top:0">Contas que se repetem todo mês. Elas entram na previsão do Meu resultado e você lança todas de uma vez no Financeiro (botão “Despesas fixas do mês”).</p>' +
       '<div data-linhas>' + (l.length ? l : [{}]).map(linhaD).join('') + '</div>' +
-      '<div class="erro-form" data-erro hidden></div><div class="botoes" style="margin-top:12px"><button type="button" class="bt bt--contorno" data-mais>+ Outra despesa</button><button class="bt" type="submit">Salvar</button></div></form>';
+      '<div class="erro-form" data-erro hidden></div><div class="botoes" style="margin-top:12px"><button type="button" class="bt bt--contorno" data-mais>+ Outra despesa</button><button class="bt" type="submit">Salvar</button></div></form>' + taxas();
+  }
+  // taxas da maquininha: descontadas do lucro e do caixa (Financeiro)
+  var TAXAS = [['debito', 'Cartão de débito (%)'], ['credito', 'Cartão de crédito à vista (%)'], ['parcelado', 'Cartão de crédito parcelado (%)']];
+  function taxas() {
+    var t = P.taxasCartao();
+    return '<form class="cartao" data-form-taxas novalidate><h2>Taxas da maquininha</h2><p class="suave" style="margin-top:4px">O Financeiro desconta estas taxas das entradas no cartão: o lucro e a parte da poupança ficam com o valor que cai de verdade na conta.</p>' +
+      '<div class="grade-form">' + TAXAS.map(function (x) { return '<label class="campo"><span>' + x[1] + '</span><input name="' + x[0] + '" inputmode="decimal" value="' + esc(t[x[0]] ? String(t[x[0]]).replace('.', ',') : '') + '" placeholder="0"></label>'; }).join('') + '</div>' +
+      '<div class="erro-form" data-erro hidden></div><div class="botoes" style="margin-top:12px"><button class="bt" type="submit">Salvar taxas</button></div></form>';
   }
   function quandoTxt(t) { return t ? P.br(t) + String(t).slice(10) : 'ainda não'; }
   function liga(k) { return '<label class="marcar"><input type="checkbox" name="' + k + '"' + (valor(k) === 'Sim' ? ' checked' : '') + '><span>' + esc(LIGA[k]) + '</span></label>'; }
@@ -235,6 +243,13 @@
         P.$$('input[type=checkbox]', f).forEach(function (i) { var val = i.checked ? 'Sim' : 'Não'; if (val !== valor(i.name)) v[i.name] = val; });
         P.$$('textarea', f).forEach(function (i) { if (i.value.trim() !== valor(i.name)) v[i.name] = i.value.trim(); });
         salvar(v, f, function () { if (aba === 'sistema') { carregarSistema(); desenhar(); } });
+      } else if (f.hasAttribute('data-form-taxas')) {
+        var tx = {}, mal = false;
+        TAXAS.forEach(function (x) { var v = f[x[0]].value.trim(); if (!v) return; var n = Number(v.replace(',', '.')); if (!(n >= 0 && n < 30)) mal = true; else tx[x[0]] = Math.round(n * 100) / 100; });
+        if (mal) { var e2 = f.querySelector('[data-erro]'); e2.textContent = 'Cada taxa vai de 0 a 30%.'; e2.hidden = false; return; }
+        var js = Object.keys(tx).length ? JSON.stringify(tx) : '';
+        if (js === valor('taxasCartao')) { P.aviso('Nada mudou.'); return; }
+        salvar({ taxasCartao: js }, f);
       } else if (f.hasAttribute('data-form-despesas')) {
         var l = [], ruim = false;
         P.$$('[data-linha]', f).forEach(function (ln) {

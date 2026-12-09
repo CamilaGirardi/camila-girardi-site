@@ -274,3 +274,9 @@ input:focus, select:focus, textarea:focus { outline: 3px solid var(--dourado); o
 .acao-cartao { background: #fff; border: 1px solid var(--areia); border-radius: 18px; padding: clamp(20px, 4vw, 32px); }
 .acao-cartao h2 { margin-top: 0; }
 .acao-cartao .botao { margin-top: 8px; }
+
+/* termo de consentimento com assinatura (pré-anamnese) */
+.termo-texto { background: var(--creme); border-radius: 12px; padding: 12px 14px; font-size: .9rem; margin-bottom: 12px; }
+.assinatura-campo { display: grid; gap: 8px; margin-top: 12px; justify-items: start; }
+.assinatura-campo canvas { width: 100%; max-width: 600px; aspect-ratio: 3 / 1; height: auto; background: #FFFFFF; border: 1px dashed #B79B8C; border-radius: 12px; touch-action: none; cursor: crosshair; }
+.botao--pequeno { min-height: 40px; padding: 0 16px; font-size: .85rem; }

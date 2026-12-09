@@ -79,6 +79,7 @@
       // termo e assinatura
       '<div class="cartao"><h2>Termo do procedimento</h2><div class="texto-modelo" style="margin:8px 0"><span class="placeholder">[Termo de consentimento de ' + esc(a.procedimento) + ' — texto da Camila]</span><p style="margin:8px 0 0">Eu, ' + esc(a.nome) + (c.cpf ? ', CPF ' + esc(c.cpf) : '') + ', declaro que li e entendi as informações sobre o procedimento acima e autorizo a sua realização.</p></div>' +
         (concluido ? (a.termoEm || a.assinatura ? '<p class="selo selo--verde">Termo assinado' + (a.termoEm ? ' em ' + esc(a.termoEm) : '') + '</p>' : '<p class="suave">Sem assinatura.</p>') :
+          a.assinatura ? '<p class="selo selo--verde" data-termo-previo>A cliente já assinou o termo pelo celular' + (a.termoEm ? ' em ' + esc(P.br(a.termoEm) + String(a.termoEm).slice(10)) : '') + '</p><p class="suave pequeno" style="margin:6px 0 0">Confira com ela se continua de acordo antes de começar.</p>' :
           '<canvas class="assinatura" data-assinatura width="520" height="180" aria-label="Espaço para a assinatura com o dedo"></canvas><div class="linha-acoes" style="margin-top:6px"><button type="button" class="bt bt--link" data-limpar>Limpar assinatura</button><span class="suave pequeno">Assine com o dedo.</span></div>') + '</div>' +
       // conclusão
       '<div class="cartao"><h2>Concluir atendimento</h2>' + (concluido ? '<p class="vazio">Já concluído.</p>' :
@@ -151,7 +152,7 @@
     if (form.valor && form.valor.value && !(valor >= 0)) { erro.textContent = 'Confira o valor.'; erro.hidden = false; return; }
     var dados = { id: a.id, materiais: mats.map(function (m) { return { estoqueId: m.estoqueId, qtd: num(m.qtd) }; }), valor: valor || 0, forma: form.forma ? form.forma.value : '',
       pago: form.pago ? form.pago.value === '1' : true, mapa: rasc.mapa.length ? JSON.stringify(rasc.mapa) : '', assinatura: rasc.assinatura || '', notas: form.notas.value.trim(), enviarCuidados: form.cuidados.checked };
-    var texto = (semLote.length ? 'Sem estoque para: ' + semLote.map(function (m) { return m.produto; }).join(', ') + ' (não haverá baixa desses). ' : '') + (rasc.assinatura ? '' : 'O termo não foi assinado. ') + 'Concluir o atendimento de ' + a.nome + '?';
+    var texto = (semLote.length ? 'Sem estoque para: ' + semLote.map(function (m) { return m.produto; }).join(', ') + ' (não haverá baixa desses). ' : '') + (rasc.assinatura || a.assinatura ? '' : 'O termo não foi assinado. ') + 'Concluir o atendimento de ' + a.nome + '?';
     P.confirmar('Concluir atendimento', texto, 'Concluir').then(function (sim) {
       if (!sim) return;
       var bt = form.querySelector('[type=submit]'); bt.disabled = true;

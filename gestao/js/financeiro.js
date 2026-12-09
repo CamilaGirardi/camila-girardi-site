@@ -3,8 +3,8 @@
 (function () {
   'use strict';
   var P = window.CGP, esc = P.esc;
-  var area = null, aba = 'resultado', mes = null, per = 'dia', ref = null;
-  var ABAS = [['resultado', 'Lucro e divisão'], ['lancamentos', 'Lançamentos'], ['receber', 'A receber'], ['pagar', 'A pagar'], ['fluxo', 'Fluxo de caixa'], ['clientes', 'Por cliente'], ['categorias', 'Categorias']];
+  var area = null, aba = 'resultado', mes = null, per = 'dia', ref = null, cxDia = null;
+  var ABAS = [['resultado', 'Lucro e divisão'], ['caixa', 'Caixa do dia'], ['lancamentos', 'Lançamentos'], ['receber', 'A receber'], ['pagar', 'A pagar'], ['fluxo', 'Fluxo de caixa'], ['clientes', 'Por cliente'], ['categorias', 'Categorias']];
   var CAT = { Entrada: ['Atendimentos', 'Pacotes', 'Vale-presente', 'Produtos', 'Outras entradas'], 'Saída': ['Aluguel', 'Produtos e insumos', 'Equipamentos', 'Marketing', 'Impostos', 'Contas (luz, água, internet)', 'Cursos', 'Repasse parceira', 'Comissões', 'Retirada da dona', 'Poupança (reserva)', 'Outras saídas'] };
   // custo = o que o atendimento consome; destino = para onde vai o lucro (não diminui o lucro)
   var CUSTOS = ['produtos e insumos', 'repasse parceira', 'comissoes', 'insumos', 'produtos'];
@@ -13,7 +13,7 @@
   function ehPoupanca(f) { return chaveCat(f).indexOf('poupanca') === 0; }
   function ehDestino(f) { return ehPoupanca(f) || chaveCat(f) === 'retirada da dona'; }
   function ehCusto(f) { return CUSTOS.indexOf(chaveCat(f)) >= 0; }
-  var FORMAS = ['Pix', 'Dinheiro', 'Cartão de débito', 'Cartão de crédito', 'Transferência', 'Boleto'];
+  var FORMAS = ['Pix', 'Dinheiro', 'Cartão de débito', 'Cartão de crédito', 'Cartão de crédito parcelado', 'Transferência', 'Boleto'];
 
   function num(s) { s = String(s || '').trim(); if (!s) return NaN; return Number(s.replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); }
   function soma(l) { return l.reduce(function (s, f) { return s + Number(f.valor || 0); }, 0); }
@@ -54,17 +54,21 @@
   }
   // conta o que já foi recebido/pago, pela data do pagamento
   function calcular(ini, fim, l) {
-    var r = { entradas: 0, custos: 0, despesas: 0, guardado: 0, retirado: 0, n: 0, catCusto: {}, catDesp: {}, catEnt: {} };
+    var r = { entradas: 0, custos: 0, despesas: 0, taxas: 0, guardado: 0, retirado: 0, n: 0, catCusto: {}, catDesp: {}, catEnt: {} };
     l.forEach(function (f) {
       if (f.status !== 'Pago') return;
       var d = String(quando(f)).slice(0, 10); if (d < ini || d > fim) return;
       var v = Number(f.valor || 0), k = f.categoria || (f.tipo === 'Entrada' ? 'Outras entradas' : 'Outras saídas'); r.n++;
-      if (f.tipo === 'Entrada') { r.entradas += v; r.catEnt[k] = (r.catEnt[k] || 0) + v; }
+      if (f.tipo === 'Entrada') {
+        r.entradas += v; r.catEnt[k] = (r.catEnt[k] || 0) + v;
+        var tx = P.taxaDe(f); if (tx) { r.taxas += tx; r.custos += tx; r.catCusto['Taxas da maquininha'] = (r.catCusto['Taxas da maquininha'] || 0) + tx; }
+      }
       else if (ehPoupanca(f)) r.guardado += v;
       else if (ehDestino(f)) r.retirado += v;
       else if (ehCusto(f)) { r.custos += v; r.catCusto[k] = (r.catCusto[k] || 0) + v; }
       else { r.despesas += v; r.catDesp[k] = (r.catDesp[k] || 0) + v; }
     });
+    r.custos = Math.round(r.custos * 100) / 100; r.taxas = Math.round(r.taxas * 100) / 100;
     r.lucro = Math.round((r.entradas - r.custos - r.despesas) * 100) / 100;
     var base = Math.max(r.lucro, 0);
     r.poupanca = Math.round(base * PCT_POUPANCA) / 100;
@@ -95,7 +99,7 @@
       '<div class="segmentos" role="group" aria-label="Período">' + [['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(function (v) { return '<button type="button" data-per="' + v[0] + '" aria-pressed="' + (per === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</div></div>';
     var numeros = '<div class="numeros">' +
       '<div class="cartao numero verde"><span>Entradas</span><strong data-r="entradas">' + P.moeda(r.entradas) + '</strong></div>' +
-      '<div class="cartao numero vermelho"><span>Custos (insumos, repasses)</span><strong data-r="custos">' + P.moeda(r.custos) + '</strong></div>' +
+      '<div class="cartao numero vermelho"><span>Custos (insumos, repasses, taxas)</span><strong data-r="custos">' + P.moeda(r.custos) + '</strong></div>' +
       '<div class="cartao numero vermelho"><span>Despesas (aluguel, contas…)</span><strong data-r="despesas">' + P.moeda(r.despesas) + '</strong></div>' +
       '<div class="cartao numero ' + (sobra ? 'verde' : 'vermelho') + '"><span>' + (sobra ? 'Lucro' : 'Prejuízo') + (r.margem != null ? ' · margem ' + r.margem + '%' : '') + '</span><strong data-r="lucro">' + P.moeda(r.lucro) + '</strong></div></div>';
     var divisao = '<div class="cartao divisao"><h2>Divisão do lucro</h2>' + (r.lucro > 0 ?
@@ -126,7 +130,7 @@
     var cats = '<div class="colunas"><div class="cartao"><h2>Entradas por categoria</h2>' + listaCat(r.catEnt, 'entrada') + '</div>' +
       '<div class="cartao"><h2>Custos</h2>' + listaCat(r.catCusto, 'saida') + '</div>' +
       '<div class="cartao"><h2>Despesas</h2>' + listaCat(r.catDesp, 'saida') + '</div></div>';
-    return nav + numeros + '<div class="colunas"><div class="larga">' + divisao + '</div><div class="estreita"><div class="cartao"><h2>Como é calculado</h2><p class="pequeno" style="margin:0">Lucro = entradas − custos − despesas, contando só o que já foi recebido ou pago, pela data do pagamento.</p><p class="pequeno" style="margin:0"><b>Custos:</b> Produtos e insumos, Repasse parceira e Comissões. <b>Despesas:</b> as outras saídas.</p><p class="pequeno" style="margin:0">Poupança e Retirada da dona são destino do lucro: não diminuem o lucro.</p></div></div></div>' +
+    return nav + numeros + '<div class="colunas"><div class="larga">' + divisao + '</div><div class="estreita"><div class="cartao"><h2>Como é calculado</h2><p class="pequeno" style="margin:0">Lucro = entradas − custos − despesas, contando só o que já foi recebido ou pago, pela data do pagamento.</p><p class="pequeno" style="margin:0"><b>Custos:</b> Produtos e insumos, Repasse parceira, Comissões e as taxas da maquininha (Configurações › Despesas e taxas). <b>Despesas:</b> as outras saídas.</p><p class="pequeno" style="margin:0">Poupança e Retirada da dona são destino do lucro: não diminuem o lucro.</p></div></div></div>' +
       tab + cats;
   }
   // registrar a ida para a poupança: uma saída paga na categoria Poupança (reserva)
@@ -150,9 +154,55 @@
     });
   }
 
+  // ------------------------------------------------------------ caixa do dia: o que entrou e saiu por forma de pagamento
+  function idForma(fo) { return 'cx-' + P.normal(fo).replace(/[^a-z0-9]+/g, '-'); }
+  function caixaDia() {
+    var d = cxDia, movs = todos().filter(function (f) { return f.status === 'Pago' && String(quando(f)).slice(0, 10) === d; });
+    var formas = FORMAS.slice(), por = {};
+    movs.forEach(function (f) { var fo = f.forma || 'Sem forma'; if (formas.indexOf(fo) < 0) formas.push(fo); });
+    formas.forEach(function (fo) { por[fo] = { e: 0, s: 0, t: 0 }; });
+    movs.forEach(function (f) { var p = por[f.forma || 'Sem forma'], v = Number(f.valor || 0); if (f.tipo === 'Entrada') { p.e += v; p.t += P.taxaDe(f); } else p.s += v; });
+    var usadas = formas.filter(function (fo) { return por[fo].e || por[fo].s || fo === 'Dinheiro'; });
+    var fech = P.item('caixa', d), contado = {};
+    try { contado = fech ? JSON.parse(fech.contado || '{}') : {}; } catch (e) { contado = {}; }
+    var tot = { e: 0, s: 0, t: 0 };
+    var linhas = usadas.map(function (fo) {
+      var p = por[fo], liq = Math.round((p.e - p.t - p.s) * 100) / 100; tot.e += p.e; tot.s += p.s; tot.t += p.t;
+      return '<tr><td>' + esc(fo) + '</td><td class="valor entrada">' + P.moeda(p.e) + '</td><td class="valor saida">' + P.moeda(p.s) + '</td><td class="valor saida">' + (p.t ? P.moeda(p.t) : '—') + '</td><td class="valor"><b data-cx-liq="' + esc(fo) + '">' + P.moeda(liq) + '</b></td>' +
+        '<td><label class="visually-hidden" for="' + idForma(fo) + '">Conferido em ' + esc(fo) + '</label><input id="' + idForma(fo) + '" style="max-width:120px" data-contado="' + esc(fo) + '" data-esperado="' + liq + '" inputmode="decimal" placeholder="' + esc(liq.toFixed(2).replace('.', ',')) + '" value="' + esc(contado[fo] != null ? String(contado[fo]).replace('.', ',') : '') + '"' + (fech ? ' disabled' : '') + '></td></tr>';
+    }).join('');
+    var dd = P.dataDe(d);
+    return '<div class="cabeca"><div class="acoes" style="align-items:center"><button class="bt bt--contorno bt--pequeno" data-cx-nav="-1" aria-label="Dia anterior">‹</button><button class="bt bt--contorno bt--pequeno" data-cx-nav="0">Hoje</button><button class="bt bt--contorno bt--pequeno" data-cx-nav="1" aria-label="Próximo dia">›</button><h2 style="font-size:1.1rem;margin-left:6px" aria-live="polite">' + P.SEMANA_LONGA[dd.getDay()] + ', ' + P.br(d) + '</h2></div>' +
+      (fech ? '<span class="selo selo--verde" data-caixa-fechado>Caixa fechado · ' + (Number(fech.diferenca) ? 'diferença ' + P.moeda(fech.diferenca) : 'sem diferença') + '</span>' : '') + '</div>' +
+      '<div class="cartao tabela" tabindex="0" role="region" aria-label="Caixa do dia por forma de pagamento (arraste para o lado)"><table><thead><tr><th>Forma</th><th class="valor">Entrou</th><th class="valor">Saiu</th><th class="valor">Taxa</th><th class="valor">Esperado</th><th>Conferido</th></tr></thead><tbody>' + linhas + '</tbody>' +
+      '<tfoot><tr><th>Total</th><th class="valor entrada">' + P.moeda(tot.e) + '</th><th class="valor saida">' + P.moeda(tot.s) + '</th><th class="valor">' + P.moeda(tot.t) + '</th><th class="valor" data-cx-esperado>' + P.moeda(tot.e - tot.t - tot.s) + '</th><th></th></tr></tfoot></table></div>' +
+      '<div class="cartao"><p class="pequeno suave" style="margin:0">Confira cada forma com o extrato do banco, a maquininha e a gaveta. “Esperado” já desconta a taxa da maquininha. Deixe em branco o que bateu certinho.</p>' +
+      (fech ? '<p style="margin:8px 0 0">Fechado por ' + esc(fech.quem || '') + (fech.observacao ? ' · ' + esc(fech.observacao) : '') + '.</p>' + (P.admin() ? '<div class="botoes" style="justify-content:flex-start"><button type="button" class="bt bt--link" data-cx-reabrir>Reabrir o caixa</button></div>' : '') :
+        '<label class="campo" style="margin-top:8px"><span>Observação (opcional)</span><input data-cx-obs maxlength="300"></label><div class="botoes" style="justify-content:flex-start;margin-top:8px"><button type="button" class="bt" data-cx-fechar>Fechar o caixa do dia</button></div>') + '</div>' +
+      '<h2 style="margin:4px 0 8px">Lançamentos do dia</h2>' + tabela(ordenar(movs, true), 'Nada recebido ou pago neste dia.');
+  }
+  function fecharCaixa() {
+    var cont = {}, dif = 0;
+    P.$$('[data-contado]', area).forEach(function (i) {
+      var esp = Number(i.getAttribute('data-esperado')), v = i.value.trim(), n = v ? num(v) : esp;
+      if (!isFinite(n)) n = esp;
+      if (v) cont[i.getAttribute('data-contado')] = Math.round(n * 100) / 100;
+      dif += n - esp;
+    });
+    dif = Math.round(dif * 100) / 100;
+    var obs = ((area.querySelector('[data-cx-obs]') || {}).value || '').trim(), s = P.sessao() || {}, dia = cxDia;
+    var gravar = function () {
+      P.salvar('caixa', { id: dia, restaurar: true, data: dia, contado: JSON.stringify(cont), diferenca: dif, quem: s.nome || s.email || '', observacao: obs });
+      P.aviso('Caixa de ' + P.br(dia) + ' fechado' + (dif ? ' com diferença de ' + P.moeda(dif) : ', sem diferença') + '.');
+    };
+    if (dif) P.confirmar('Diferença no caixa', 'O conferido ficou ' + P.moeda(Math.abs(dif)) + (dif > 0 ? ' acima' : ' abaixo') + ' do esperado. Fechar assim mesmo?', 'Fechar assim mesmo').then(function (sim) { if (sim) gravar(); });
+    else gravar();
+  }
+
   function corpo() {
     var l = todos(), m = doMes(l);
     if (aba === 'resultado') return resultado();
+    if (aba === 'caixa') return caixaDia();
     if (aba === 'lancamentos') return tabela(ordenar(m, true), 'Nenhum lançamento em ' + nomeMes() + '.');
     if (aba === 'receber' || aba === 'pagar') {
       var t = aba === 'receber' ? 'Entrada' : 'Saída';
@@ -189,7 +239,7 @@
     var m = doMes(todos()), pagos = m.filter(function (f) { return f.status === 'Pago'; });
     var ent = soma(pagos.filter(function (f) { return f.tipo === 'Entrada'; })), sai = soma(pagos.filter(function (f) { return f.tipo === 'Saída'; }));
     var venc = todos().filter(function (f) { return f.tipo === 'Entrada' && P.vencido(f); });
-    var res = aba === 'resultado';
+    var res = aba === 'resultado' || aba === 'caixa';
     var fixas = P.despesasFixas ? P.despesasFixas() : [];
     area.innerHTML = '<div class="cabeca"><h1>Financeiro</h1><div class="acoes">' + (fixas.length ? '<button class="bt bt--contorno" data-fixas>Despesas fixas do mês</button>' : '') + '<button class="bt bt--verde" data-novo="Entrada">+ Entrada</button><button class="bt bt--vermelho" data-novo="Saída">+ Saída</button></div></div>' +
       (res ? '' : '<div class="cabeca"><div class="acoes" style="align-items:center"><button class="bt bt--contorno bt--pequeno" data-mes="-1" aria-label="Mês anterior">‹</button><h2 style="font-size:1.1rem;min-width:150px;text-align:center" aria-live="polite">' + nomeMes() + '</h2><button class="bt bt--contorno bt--pequeno" data-mes="1" aria-label="Próximo mês">›</button></div></div>' +
@@ -313,6 +363,9 @@
       }
       else if (b.hasAttribute('data-ir-dia')) { ref = b.getAttribute('data-ir-dia'); per = b.getAttribute('data-ir-per'); desenhar(); }
       else if (b.hasAttribute('data-guardar')) guardar(Number(b.getAttribute('data-guardar')));
+      else if (b.hasAttribute('data-cx-nav')) { var k = +b.getAttribute('data-cx-nav'); cxDia = k === 0 ? P.hoje() : P.somarDias(cxDia, k); desenhar(); }
+      else if (b.hasAttribute('data-cx-fechar')) fecharCaixa();
+      else if (b.hasAttribute('data-cx-reabrir')) { var fc = P.item('caixa', cxDia); if (fc) P.comDesfazer('Caixa reaberto.', 'caixa', [{ antes: fc, depois: Object.assign({}, fc, { deletedAt: Date.now() }) }]); }
       else if (b.hasAttribute('data-aba')) { aba = b.getAttribute('data-aba'); history.replaceState(null, '', '#financeiro/' + aba); desenhar(); var t = area.querySelector('[data-aba="' + aba + '"]'); if (t) t.focus(); }
       else if (b.hasAttribute('data-mes')) { mes = P.somarMeses(mes + '-01', +b.getAttribute('data-mes')).slice(0, 7); desenhar(); }
     });
@@ -321,7 +374,7 @@
     titulo: 'Financeiro',
     mostrar: function (el, args) {
       area = document.createElement('div'); area.className = 'modulo'; el.appendChild(area);
-      mes = mes || P.hoje().slice(0, 7); ref = ref || P.hoje();
+      mes = mes || P.hoje().slice(0, 7); ref = ref || P.hoje(); cxDia = cxDia || P.hoje();
       if (ABAS.some(function (a) { return a[0] === args[0]; })) aba = args[0];
       desenhar(); ligar();
       if (args[0] === 'novo') { history.replaceState(null, '', '#financeiro'); formulario('Entrada'); }

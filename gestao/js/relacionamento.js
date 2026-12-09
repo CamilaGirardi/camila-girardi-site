@@ -1,9 +1,10 @@
-// Relacionamento: indicações (código de cada cliente, crédito), clientes sumidas, vales-presente e lista de espera.
+// Relacionamento: indicações (código de cada cliente, crédito), clientes sumidas, campanhas por procedimento (e-mail e WhatsApp),
+// vales-presente e lista de espera.
 (function () {
   'use strict';
   var P = window.CGP, esc = P.esc;
   var area = null, aba = 'sumidas', vales = null, espera = null, carregando = false;
-  var ABAS = [['sumidas', 'Clientes sumidas'], ['indicacoes', 'Indicações'], ['vales', 'Vales-presente'], ['espera', 'Lista de espera']];
+  var ABAS = [['sumidas', 'Clientes sumidas'], ['campanhas', 'Campanhas'], ['indicacoes', 'Indicações'], ['vales', 'Vales-presente'], ['espera', 'Lista de espera']];
 
   function cfg() { return P.catalogo().config || {}; }
   function preencher(txt, o) { return String(txt || '').replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }); }
@@ -34,6 +35,65 @@
           (c.telefone ? '<a class="bt bt--contorno bt--pequeno" target="_blank" rel="noopener" data-whats-sumida="' + esc(c.id) + '" href="' + esc(P.whats(c.telefone, textoSumida(c))) + '">WhatsApp</a>' : '') +
           (c.email ? '<button class="bt bt--pequeno" data-email-sumida="' + esc(c.id) + '">Enviar e-mail</button>' : '') + '</div>';
       }).join('') : '<p class="vazio">Nenhuma cliente sumida. 🎉</p>') + '</div></div>';
+  }
+
+  // ---------- campanhas: quem fez um procedimento há X a Y meses (e não tem horário marcado)
+  var camp = { proc: '', de: 4, ate: 6, assunto: '', texto: '', fora: {} };
+  var PROIBIDAS = [[/garant/i, 'promessa de resultado ("garantido")'], [/antes e depois/i, '"antes e depois"'], [/\bbotox\b/i, '"botox" (use "toxina botulínica")'], [/resultado[s]? (certo|definitivo|imediato)/i, 'promessa de resultado'], [/100\s*%/, '"100%"']];
+  P.alertasCofen = function (t) { return PROIBIDAS.filter(function (x) { return x[0].test(t); }).map(function (x) { return x[1]; }); };
+  function textoPadrao() {
+    var p = camp.proc ? (P.procedimentos().filter(function (x) { return x.id === camp.proc; })[0] || {}).nome : '';
+    return 'Olá, {nome}! Já faz alguns meses desde o seu último ' + (p ? 'atendimento de ' + p : 'cuidado') + ' aqui na clínica.\n\nSe quiser, podemos agendar um horário para avaliar como está a sua pele e conversar sobre os próximos passos. É só escolher o horário no site ou responder pelo WhatsApp.';
+  }
+  P.publicoCampanha = function (proc, de, ate) {
+    var hoje = P.hoje(), ini = P.somarMeses(hoje, -ate), fim = P.somarMeses(hoje, -de), ult = {}, futuro = {};
+    P.lista('agendamentos').forEach(function (a) {
+      if (a.data >= hoje && ['Cancelado', 'Recusado', 'Faltou', 'Expirado'].indexOf(a.status) < 0) futuro[a.clienteId] = 1;
+      if (a.status !== 'Realizado' || (proc && a.procedimentoId !== proc)) return;
+      if (!ult[a.clienteId] || a.data > ult[a.clienteId]) ult[a.clienteId] = a.data;
+    });
+    return Object.keys(ult).filter(function (id) { return ult[id] >= ini && ult[id] <= fim && !futuro[id]; })
+      .map(function (id) { return { c: P.item('clientes', id), ultima: ult[id] }; }).filter(function (x) { return x.c; })
+      .sort(function (a, b) { return b.ultima.localeCompare(a.ultima); });
+  };
+  function campanhas() {
+    if (!camp.texto) camp.texto = textoPadrao();
+    if (!camp.assunto) camp.assunto = 'Que tal agendar o seu próximo cuidado?';
+    var l = P.publicoCampanha(camp.proc, camp.de, camp.ate), alertas = P.alertasCofen(camp.assunto + ' ' + camp.texto);
+    var marcadas = l.filter(function (x) { return !camp.fora[x.c.id]; }), comEmail = marcadas.filter(function (x) { return x.c.email && x.c.semMarketing !== 'Sim'; });
+    var procs = P.procedimentos();
+    var msgWhats = function (c) { return camp.texto.replace(/\{nome\}/g, P.primeiroNome(c.nome)); };
+    return '<p class="suave">Escolha um procedimento e há quanto tempo foi o último atendimento. A lista mostra quem não tem horário marcado. O e-mail leva o link “Não quero mais receber”; o WhatsApp abre com a mensagem pronta.</p>' +
+      '<form class="cartao" data-form-camp novalidate><div class="grade-form">' +
+        '<label class="campo"><span>Procedimento</span><select name="proc"><option value="">Qualquer procedimento</option>' + procs.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === camp.proc ? ' selected' : '') + '>' + esc(p.nome) + '</option>'; }).join('') + '</select></label>' +
+        '<label class="campo"><span>Último atendimento há (de, em meses)</span><input name="de" inputmode="numeric" value="' + camp.de + '"></label>' +
+        '<label class="campo"><span>até (meses)</span><input name="ate" inputmode="numeric" value="' + camp.ate + '"></label>' +
+      '</div><div class="botoes" style="margin-top:8px"><button class="bt bt--contorno" type="submit">Ver quem entra</button></div></form>' +
+      '<div class="colunas"><div class="cartao larga"><h2>' + l.length + ' cliente' + (l.length === 1 ? '' : 's') + '</h2>' +
+        (l.length ? '<div class="lista-linhas" data-publico>' + l.map(function (x) {
+          var c = x.c, fora = !!camp.fora[c.id];
+          return '<div><label class="marcar" style="flex:1 1 220px;min-width:0"><input type="checkbox" data-camp-cli="' + esc(c.id) + '"' + (fora ? '' : ' checked') + '><span><b>' + esc(c.nome) + '</b><br><span class="suave pequeno">Último atendimento ' + P.br(x.ultima) + (c.email ? '' : ' · sem e-mail') + (c.semMarketing === 'Sim' ? ' · pediu para não receber e-mails' : '') + '</span></span></label>' +
+            (c.telefone && c.semMarketing !== 'Sim' ? '<a class="bt bt--contorno bt--pequeno" target="_blank" rel="noopener" data-whats-sumida="' + esc(c.id) + '" href="' + esc(P.whats(c.telefone, msgWhats(c))) + '">WhatsApp</a>' : '') + '</div>';
+        }).join('') + '</div>' : '<p class="vazio">Ninguém neste filtro.</p>') + '</div>' +
+      '<form class="cartao estreita" data-form-texto novalidate><h2>Mensagem</h2>' +
+        '<label class="campo"><span>Assunto do e-mail</span><input name="assunto" maxlength="120" value="' + esc(camp.assunto) + '"></label>' +
+        '<label class="campo"><span>Texto (use {nome})</span><textarea name="texto" rows="8" maxlength="2000">' + esc(camp.texto) + '</textarea></label>' +
+        (alertas.length ? '<p class="erro-form" data-cofen>Pelas regras do Cofen, tire do texto: ' + esc(alertas.join(', ')) + '.</p>' : '<p class="pequeno suave" style="margin:0">Sem promessa de resultado e sem fotos de antes e depois (regras do Cofen).</p>') +
+        '<div class="botoes"><button class="bt" type="submit"' + (comEmail.length && !alertas.length ? '' : ' disabled') + ' data-enviar-camp>Enviar e-mail para ' + comEmail.length + '</button></div></form></div>';
+  }
+  function lerTexto() { var f = area.querySelector('[data-form-texto]'); if (f) { camp.assunto = f.assunto.value; camp.texto = f.texto.value; } }
+  function enviarCampanha() {
+    lerTexto();
+    var alvo = P.publicoCampanha(camp.proc, camp.de, camp.ate).filter(function (x) { return !camp.fora[x.c.id] && x.c.email && x.c.semMarketing !== 'Sim'; });
+    if (!alvo.length) return;
+    P.confirmar('Enviar campanha', 'Enviar “' + camp.assunto + '” por e-mail para ' + alvo.length + ' cliente' + (alvo.length > 1 ? 's' : '') + '?', 'Enviar').then(function (sim) {
+      if (!sim) return;
+      P.chamar('campanha', { ids: alvo.map(function (x) { return x.c.id; }), assunto: camp.assunto, texto: camp.texto }).then(function (r) {
+        if (!r.ok) { P.aviso({ cofen: 'O texto tem termos que o Cofen não permite.', cota: 'O limite de e-mails do Google para hoje não dá para todas (' + (r.cota || 0) + ' restantes).', rede: 'Sem internet.' }[r.erro] || 'Não foi possível enviar.', { erro: true }); return; }
+        P.aviso('Campanha enviada: ' + r.enviados + ' e-mail(s).' + (r.naoQuer ? ' ' + r.naoQuer + ' pediram para não receber.' : '') + (r.semEmail ? ' ' + r.semEmail + ' sem e-mail.' : ''));
+        P.sincronizar();
+      });
+    });
   }
 
   // ---------- indicações
@@ -165,7 +225,7 @@
   function desenhar() {
     area.innerHTML = '<div class="cabeca"><h1>Relacionamento</h1></div>' +
       '<div class="abas" role="tablist" aria-label="Partes">' + ABAS.map(function (a) { return '<button type="button" role="tab" data-aba="' + a[0] + '" aria-selected="' + (aba === a[0]) + '">' + a[1] + '</button>'; }).join('') + '</div>' +
-      '<div role="tabpanel">' + (aba === 'indicacoes' ? indicacoes() : aba === 'vales' ? listaVales() : aba === 'espera' ? listaEspera() : sumidas()) + '</div>';
+      '<div role="tabpanel">' + (aba === 'campanhas' ? campanhas() : aba === 'indicacoes' ? indicacoes() : aba === 'vales' ? listaVales() : aba === 'espera' ? listaEspera() : sumidas()) + '</div>';
   }
   function ligar() {
     area.addEventListener('click', function (e) {
@@ -191,7 +251,27 @@
         });
       } else if (b.hasAttribute('data-usar-vale')) usarVale(vales.filter(function (v) { return v.codigo === b.getAttribute('data-usar-vale'); })[0]);
     });
+    area.addEventListener('submit', function (e) {
+      var f = e.target;
+      if (f.hasAttribute('data-form-camp')) {
+        e.preventDefault(); lerTexto();
+        var velho = camp.proc;
+        camp.proc = f.proc.value; camp.de = Math.max(0, Math.round(Number(f.de.value) || 0)); camp.ate = Math.max(camp.de + 1, Math.round(Number(f.ate.value) || camp.de + 1));
+        if (velho !== camp.proc && camp.texto.indexOf('Já faz alguns meses') === 0) camp.texto = textoPadrao();
+        camp.fora = {}; desenhar();
+      } else if (f.hasAttribute('data-form-texto')) { e.preventDefault(); enviarCampanha(); }
+    });
+    area.addEventListener('input', function (e) {
+      var f = e.target.closest('[data-form-texto]'); if (!f) return;
+      lerTexto();
+      var al = P.alertasCofen(camp.assunto + ' ' + camp.texto), b = f.querySelector('[data-enviar-camp]'), avisoEl = f.querySelector('[data-cofen]');
+      if (b) b.disabled = !!al.length || /para 0$/.test(b.textContent);
+      if (al.length && !avisoEl) { lerTexto(); desenhar(); var t = area.querySelector('[data-form-texto] [name="' + e.target.name + '"]'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+      else if (!al.length && avisoEl) { desenhar(); var t2 = area.querySelector('[data-form-texto] [name="' + e.target.name + '"]'); if (t2) { t2.focus(); t2.setSelectionRange(t2.value.length, t2.value.length); } }
+    });
     area.addEventListener('change', function (e) {
+      var cc = e.target.getAttribute('data-camp-cli');
+      if (cc) { lerTexto(); if (e.target.checked) delete camp.fora[cc]; else camp.fora[cc] = 1; desenhar(); var cb = area.querySelector('[data-camp-cli="' + cc + '"]'); if (cb) cb.focus(); return; }
       var id = e.target.getAttribute('data-espera'); if (!id) return;
       P.chamar('esperaStatus', { id: id, status: e.target.value }).then(function (r) {
         if (r.ok) { espera.forEach(function (l) { if (l.id === id) l.status = e.target.value; }); P.aviso('Situação atualizada.'); desenhar(); }
@@ -206,6 +286,6 @@
       vales = null; espera = null;
       area = document.createElement('div'); area.className = 'modulo'; el.appendChild(area); desenhar(); ligar();
     },
-    atualizar: function () { if (aba === 'sumidas' || aba === 'indicacoes') desenhar(); },
+    atualizar: function () { if (aba === 'sumidas' || aba === 'indicacoes') desenhar(); else if (aba === 'campanhas' && !area.contains(document.activeElement)) { lerTexto(); desenhar(); } },
   });
 })();

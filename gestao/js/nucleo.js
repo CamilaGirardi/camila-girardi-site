@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var CG = window.CG || {};
-  var P = window.CGP = { modulos: {}, colecoes: ['clientes', 'agendamentos', 'financeiro', 'tarefas', 'procedimentos', 'estoque', 'movimentos', 'pacotes'] };
+  var P = window.CGP = { modulos: {}, colecoes: ['clientes', 'agendamentos', 'financeiro', 'tarefas', 'procedimentos', 'estoque', 'movimentos', 'pacotes', 'orcamentos', 'caixa'] };
   var K = { fila: 'cgp-fila', equipe: 'cgp-equipe', sessao: 'cgp-sessao', aparelho: 'cgp-aparelho', dados: 'cgp-dados', pend: 'cgp-pendentes', desde: 'cgp-desde', cat: 'cgp-catalogo', ultima: 'cgp-ultima-sync' };
 
   // ---------------------------------------------------------------- utilidades
@@ -69,7 +69,7 @@
   // grava no aparelho e marca para enviar
   P.salvar = function (col, item, silencioso) {
     item = Object.assign({}, item);
-    if (!item.id) item.id = P.novoId({ clientes: 'C', agendamentos: 'A', financeiro: 'F', tarefas: 'T', estoque: 'E', movimentos: 'M', pacotes: 'K' }[col]);
+    if (!item.id) item.id = P.novoId({ clientes: 'C', agendamentos: 'A', financeiro: 'F', tarefas: 'T', estoque: 'E', movimentos: 'M', pacotes: 'K', orcamentos: 'O' }[col]);
     if (!item.criadoEm) item.criadoEm = P.agoraTxt();
     item.updatedAt = Math.max(Date.now(), (Number(item.updatedAt) || 0) + 1);
     dados[col][item.id] = item; pend[col][item.id] = item;
@@ -265,6 +265,13 @@
 
   // ---------------------------------------------------------------- rotas e casca do painel
   P.registrar = function (nome, mod) { P.modulos[nome] = mod; };
+  // taxas da maquininha (Configurações › Despesas e taxas), em %; e a taxa de um lançamento
+  P.taxasCartao = function () { try { var t = JSON.parse((P.catalogo().config || {}).taxasCartao || '{}'); return t && typeof t === 'object' ? t : {}; } catch (e) { return {}; } };
+  P.taxaDe = function (f) {
+    if (!f || f.tipo !== 'Entrada') return 0;
+    var t = P.taxasCartao(), fo = P.normal(f.forma), pct = fo.indexOf('debito') >= 0 ? t.debito : fo.indexOf('parcelado') >= 0 ? t.parcelado : fo.indexOf('credito') >= 0 ? t.credito : 0;
+    return Math.round(Number(f.valor || 0) * (Number(pct) || 0)) / 100;
+  };
   function rota() {
     var h = (location.hash || '#inicio').slice(1).split('/');
     var nome = P.modulos[h[0]] && (P.admin() || P.modulos[h[0]].parceira) ? h[0] : 'inicio';

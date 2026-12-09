@@ -151,7 +151,7 @@ button.selo:hover { filter: brightness(.96); text-decoration: underline; }
 .dia-lista .ev { font-size: .9rem; padding: 12px; }
 
 /* ---------- financeiro ---------- */
-.tabela { overflow-x: auto; padding: 0; }
+.tabela { overflow-x: auto; padding: 0; position: relative; }
 .tabela table { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 640px; }
 .tabela th { text-align: left; font-weight: 500; font-size: .78rem; color: var(--tinta-suave); padding: 12px 14px; }
 .tabela td { padding: 10px 14px; border-top: 1px solid #F1E7DF; vertical-align: middle; }
@@ -279,3 +279,9 @@ button.selo:hover { filter: brightness(.96); text-decoration: underline; }
 .dia-cab .livres { display: block; font-size: .72rem; color: #23613A; font-weight: 600; }
 .divisao .blocos { margin-bottom: 4px; }
 tfoot th { border-top: 2px solid #E6DAD0; }
+
+/* orçamentos e relatórios */
+.dre th[scope="row"] { font-weight: 500; text-align: left; white-space: nowrap; }
+.dre .dre-lucro th, .dre .dre-lucro td { font-weight: 700; border-top: 2px solid #E6DAD0; }
+.dre td, .dre th { white-space: nowrap; }
+@media print { .dre { font-size: 10px; } .numeros { grid-template-columns: repeat(4, 1fr); } }

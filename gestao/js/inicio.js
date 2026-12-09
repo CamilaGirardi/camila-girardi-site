@@ -33,6 +33,9 @@
     var out = [], h = P.hoje(), fin = P.lista('financeiro');
     out = out.concat(pendencias());
     if ((P.sessao() || {}).soEmail) out.push('<div><span class="selo selo--vermelho">Segurança</span><span style="flex:1">O painel está entrando só com o e-mail, sem senha (temporário). Quem souber o e-mail entra.</span></div>');
+    var orc = P.orcamentosPendentes ? P.orcamentosPendentes() : { semResposta: [], aceitos: [] };
+    if (orc.aceitos.length) out.push('<div><span class="selo selo--verde">Orçamento</span><span style="flex:1">' + orc.aceitos.length + ' orçamento(s) aceito(s) para virar pacote: ' + orc.aceitos.slice(0, 3).map(function (o) { return esc(P.primeiroNome(o.nome)); }).join(', ') + '</span><a class="bt bt--link" href="#orcamentos/aceitos">Ver</a></div>');
+    if (orc.semResposta.length) out.push('<div><span class="selo selo--amarelo">Orçamento</span><span style="flex:1">' + orc.semResposta.length + ' orçamento(s) sem resposta há 7 dias ou mais: ' + orc.semResposta.slice(0, 3).map(function (o) { return esc(P.primeiroNome(o.nome)); }).join(', ') + '</span><a class="bt bt--link" href="#orcamentos">Ver</a></div>');
     var venc = fin.filter(P.vencido);
     if (venc.length) out.push('<div><span class="selo selo--vermelho">Financeiro</span><span style="flex:1">' + venc.length + ' conta(s) vencida(s) · ' + P.moeda(venc.reduce(function (s, f) { return s + Number(f.valor || 0); }, 0)) + '</span><a class="bt bt--link" href="#financeiro/receber">Ver</a></div>');
     var sinais = P.agendamentos(function (a) { return a.status === 'Aguardando sinal' && a.data >= h; });
