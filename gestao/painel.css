@@ -260,6 +260,8 @@ button.selo:hover { filter: brightness(.96); text-decoration: underline; }
 .miniatura:focus-visible { outline: 3px solid var(--marrom); outline-offset: 2px; }
 .comparar { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .comparar figure { margin: 0; }
+.grade-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.grade-cartoes .comparar { grid-template-columns: 1fr 1fr; }
 .comparar img { width: 100%; border-radius: 12px; background: #ECE3DB; min-height: 120px; display: block; }
 @media print { .camera, .galeria { display: none !important; } }
 

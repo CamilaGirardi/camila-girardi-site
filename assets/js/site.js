@@ -42,11 +42,13 @@
   }
   var fundo = document.querySelector('[data-parallax]');
   var topo = document.querySelector('.topo');
+  var barra = document.querySelector('[data-barra-agendar]');
   var pedido = false;
   function aoRolar() {
     pedido = false;
     var y = window.scrollY || 0;
     if (topo) topo.classList.toggle('rolou', y > 8);
+    if (barra) { barra.classList.toggle('visivel', y > 420); document.documentElement.classList.toggle('barra-visivel', y > 420); }
     if (fundo && !calmo && y < window.innerHeight * 1.5) fundo.style.setProperty('--rolagem', (y * 0.18).toFixed(1));
   }
   window.addEventListener('scroll', function () { if (!pedido) { pedido = true; requestAnimationFrame(aoRolar); } }, { passive: true });

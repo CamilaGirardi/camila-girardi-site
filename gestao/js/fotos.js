@@ -162,16 +162,20 @@
       '<div class="comparar"><figure><img alt="' + esc(P.nomeAngulo(f.angulo) + ' em ' + P.br(f.criadoEm)) + '" data-a><figcaption class="pequeno suave">' + P.br(f.criadoEm) + (f.quem ? ' · ' + esc(P.nomeMembro(f.quem)) : '') + '</figcaption></figure>' +
         '<figure data-fig-b hidden><img alt="" data-b><figcaption class="pequeno suave" data-leg-b></figcaption></figure></div>' +
       (outras.length ? '<label class="campo"><span>Comparar com</span><select data-comparar><option value="">—</option>' + outras.map(function (x) { return '<option value="' + esc(x.id) + '">' + P.br(x.criadoEm) + '</option>'; }).join('') + '</select></label>' : '') +
-      (P.admin() ? '<div class="botoes"><button type="button" class="bt bt--link" data-apagar>Apagar esta foto</button></div>' : '') });
+      (P.admin() ? '<div class="botoes"><button type="button" class="bt bt--link" data-apagar>Apagar esta foto</button>' + (outras.length ? '<button type="button" class="bt bt--contorno" data-publicar hidden>Publicar no site (antes e depois)</button>' : '') + '</div>' : '') });
     P.fotoDados(id).then(function (d) { j.el.querySelector('[data-a]').src = d; });
     var sel = j.el.querySelector('[data-comparar]');
     if (sel) sel.addEventListener('change', function () {
       var fig = j.el.querySelector('[data-fig-b]'), x = outras.filter(function (y) { return y.id === sel.value; })[0];
-      fig.hidden = !x; if (!x) return;
+      fig.hidden = !x;
+      var pb = j.el.querySelector('[data-publicar]'); if (pb) pb.hidden = !x;
+      if (!x) return;
       j.el.querySelector('[data-leg-b]').textContent = P.br(x.criadoEm);
       j.el.querySelector('[data-b]').alt = P.nomeAngulo(x.angulo) + ' em ' + P.br(x.criadoEm);
       P.fotoDados(x.id).then(function (d) { j.el.querySelector('[data-b]').src = d; });
     });
+    var pub = j.el.querySelector('[data-publicar]');
+    if (pub) pub.addEventListener('click', function () { if (sel && sel.value && P.publicarAntesDepois) P.publicarAntesDepois(id, sel.value); });
     var ap = j.el.querySelector('[data-apagar]');
     if (ap) ap.addEventListener('click', function () {
       P.confirmar('Apagar foto', 'A foto vai para a lixeira do Drive e sai da ficha. Continuar?', 'Apagar', true).then(function (sim) {

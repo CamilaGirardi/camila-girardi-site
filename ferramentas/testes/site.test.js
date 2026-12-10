@@ -165,6 +165,7 @@ async function abrir(nav, url, opts) {
         if (req.method() === 'GET') {
           const u = new URL(req.url());
           if (u.searchParams.get('acao') === 'precos') return route.fulfill({ json: { ok: true, precos: { 'avaliacao-facial': 'Cortesia', microagulhamento: 350 } } });
+          if (u.searchParams.get('acao') === 'vitrine') return route.fulfill({ json: { ok: true, sobre: { texto: '', formacao: [] }, depoimentos: [], temas: [], biblioteca: [], galeria: [] } });
           const ini = u.searchParams.get('inicio');
           const datas = {}; const d = new Date(ini + 'T12:00:00');
           for (let i = 0; i < 20; i++) { const s = d.toISOString().slice(0, 10); if (d.getDay() !== 0) datas[s] = ['09:00', '10:30', '15:00']; d.setDate(d.getDate() + 1); }

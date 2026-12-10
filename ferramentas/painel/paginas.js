@@ -20,6 +20,7 @@ const ICONES = {
   parceria: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6M2 20v-1a5 5 0 0 1 10 0v1M14 15a5 5 0 0 1 8 4v1',
   calculadoras: 'M6 3h12v18H6zM9 7h6M9 11h1M14 11h1M9 15h1M14 15h1M9 18h1M14 18h1',
   configuracoes: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 3.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 9v0a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  site: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z',
   ajuda: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01',
 };
 const svg = (d) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
@@ -94,9 +95,9 @@ function entrada(V) {
 function painel(V) {
   // menu em grupos: o de todo dia em cima; o que é raro fica em "Mais" (fechado)
   const GRUPOS = [['Dia a dia', ['inicio', 'agenda', 'atendimento', 'clientes']], ['Clínica', ['controles', 'procedimentos', 'tarefas']], ['Dinheiro', ['financeiro', 'orcamentos']],
-    ['Crescer', ['relacionamento', 'relatorios', 'resultado']], ['Mais', ['documentos', 'lgpd', 'parceria', 'calculadoras', 'configuracoes', 'ajuda'], true]];
+    ['Crescer', ['relacionamento', 'site', 'relatorios', 'resultado']], ['Mais', ['documentos', 'lgpd', 'parceria', 'calculadoras', 'configuracoes', 'ajuda'], true]];
   const itens = [['inicio', 'Início'], ['clientes', 'Clientes'], ['agenda', 'Agenda'], ['atendimento', 'Atendimento'], ['orcamentos', 'Orçamentos'], ['financeiro', 'Financeiro'],
-    ['procedimentos', 'Procedimentos e estoque'], ['relacionamento', 'Relacionamento'], ['tarefas', 'Tarefas'], ['controles', 'Geladeira e limpeza'], ['documentos', 'Documentos'], ['lgpd', 'Pedidos LGPD'],
+    ['procedimentos', 'Procedimentos e estoque'], ['relacionamento', 'Relacionamento'], ['site', 'Site'], ['tarefas', 'Tarefas'], ['controles', 'Geladeira e limpeza'], ['documentos', 'Documentos'], ['lgpd', 'Pedidos LGPD'],
     ['resultado', 'Meu resultado'], ['relatorios', 'Relatórios'], ['parceria', 'Parceria'], ['calculadoras', 'Calculadoras'], ['configuracoes', 'Configurações'], ['ajuda', 'Como usar']];
   return `${cabeca(V, 'Painel · Gestão · Camila Girardi')}
 <body>
@@ -125,7 +126,7 @@ function painel(V) {
 <script src="js/clientes.js?v=${V}"></script>
 <script src="js/agenda.js?v=${V}"></script>
 <script src="js/financeiro.js?v=${V}"></script>
-${['regioes', 'fotos', 'atendimento', 'orcamentos', 'procedimentos', 'relacionamento', 'tarefas', 'controles', 'documentos', 'resultado', 'relatorios', 'parceria', 'calculadoras', 'configuracoes', 'lgpd', 'ajuda'].map((m) => `<script src="js/${m}.js?v=${V}"></script>`).join('\n')}
+${['regioes', 'fotos', 'atendimento', 'orcamentos', 'procedimentos', 'relacionamento', 'site', 'tarefas', 'controles', 'documentos', 'resultado', 'relatorios', 'parceria', 'calculadoras', 'configuracoes', 'lgpd', 'ajuda'].map((m) => `<script src="js/${m}.js?v=${V}"></script>`).join('\n')}
 <script src="js/iniciar.js?v=${V}"></script>
 </body>
 </html>
@@ -171,7 +172,7 @@ self.addEventListener('fetch', (e) => {
 });
 `;
 }
-const MODULOS = ['nucleo', 'inicio', 'clientes', 'agenda', 'financeiro', 'regioes', 'fotos', 'atendimento', 'orcamentos', 'procedimentos', 'relacionamento', 'tarefas', 'controles', 'documentos', 'resultado', 'relatorios', 'parceria', 'calculadoras', 'configuracoes', 'lgpd', 'ajuda', 'iniciar', 'entrar'];
+const MODULOS = ['nucleo', 'inicio', 'clientes', 'agenda', 'financeiro', 'regioes', 'fotos', 'atendimento', 'orcamentos', 'procedimentos', 'relacionamento', 'site', 'tarefas', 'controles', 'documentos', 'resultado', 'relatorios', 'parceria', 'calculadoras', 'configuracoes', 'lgpd', 'ajuda', 'iniciar', 'entrar'];
 
 module.exports = function gerarPainel(RAIZ, V) {
   const pasta = path.join(RAIZ, 'gestao');

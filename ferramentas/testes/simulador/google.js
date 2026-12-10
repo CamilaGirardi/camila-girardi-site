@@ -98,7 +98,7 @@ function makeDrive(onCopy) {
       setTrashed(t) { f.trashed = !!t; return api; }, isTrashed: () => f.trashed, getDateCreated: () => new Date(f.created), getLastUpdated: () => new Date(f.created),
       setDescription(d) { f.desc = d; return api; }, getDescription: () => f.desc, getParents: () => iter(f.parent ? [folders[f.parent]] : []),
       makeCopy(n, folder) { const c = makeFile(n || f.name, f.blob.copyBlob(), folder ? folder.getId() : f.parent); if (onCopy) onCopy(c, api); return c; },
-      setSharing() { return api; }, isOwnedByMe: () => true, moveTo(folder) { f.parent = folder.getId(); return api; },
+      setSharing(a, pm) { f.sharing = [a, pm]; return api; }, isOwnedByMe: () => true, moveTo(folder) { f.parent = folder.getId(); return api; },
     };
     files[f.id] = api; api._f = f; return api;
   }
@@ -123,6 +123,7 @@ function makeDrive(onCopy) {
     getFileById: i => { if (!files[i]) throw new Error('Arquivo não encontrado: ' + i); return files[i]; },
     createFile(b, content, type) { const bl = b && b.getBytes ? b : blob(content, type, b); return makeFile(bl.getName(), bl, null); },
     getRootFolder: () => ({ getId: () => 'root' }),
+    Access: { ANYONE_WITH_LINK: 'ANYONE_WITH_LINK', PRIVATE: 'PRIVATE' }, Permission: { VIEW: 'VIEW', NONE: 'NONE' },
   };
   return { DriveApp, files, folders, blob, makeFile, makeFolder };
 }

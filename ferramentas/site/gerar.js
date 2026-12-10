@@ -6,7 +6,7 @@ const path = require('path');
 const D = require('./dados');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
-const VERSAO = '1.17';
+const VERSAO = '1.18';
 const { clinica: C } = D;
 const v = (s) => `${s}?v=${VERSAO}`;
 
@@ -26,8 +26,8 @@ const ICONES = {
 };
 
 const MENU = [
-  ['Sobre', '#sobre'], ['Procedimentos', 'procedimentos/'], ['Seu objetivo', 'objetivo/'], ['Primeira visita', 'primeira-visita/'],
-  ['Vale-presente', 'vale-presente/'], ['Conteúdos', 'conteudos/'], ['Contato', '#contato'],
+  ['Sobre', 'sobre/'], ['Procedimentos', 'procedimentos/'], ['Seu objetivo', 'objetivo/'], ['Primeira visita', 'primeira-visita/'],
+  ['Biblioteca', 'biblioteca/'], ['Vale-presente', 'vale-presente/'], ['Contato', '#contato'],
 ];
 
 const paginas = []; // { caminho, html, sitemap }
@@ -40,6 +40,7 @@ function layout({ caminho, titulo, descricao, corpo, jsonld = [], noindex = fals
   const menuLink = (href) => (href.startsWith('#') ? (caminho === '' ? href : `${r}${href}`) : r + href);
   const atual = (href) => (!href.startsWith('#') && caminho.startsWith(href) ? ' aria-current="page"' : '');
   const itensMenu = MENU.map(([t, h]) => `<li><a href="${menuLink(h)}"${atual(h)}>${t}</a></li>`).join('');
+  const comBarra = !noindex && !/^(agendar|pre-anamnese|meus-dados|pesquisa|meu-horario|acao|vale-presente)\//.test(caminho);
   const ld = [...jsonld];
   if (migalhas) {
     ld.push({
@@ -123,7 +124,10 @@ ${corpo}
       <div>
         <h2>Para você</h2>
         <ul>
+          <li><a href="${r}sobre/">Sobre a Camila</a></li>
           <li><a href="${r}procedimentos/">Procedimentos</a></li>
+          <li><a href="${r}biblioteca/">Biblioteca de conteúdos</a></li>
+          <li><a href="${r}antes-e-depois/">Antes e depois</a></li>
           <li><a href="${r}primeira-visita/">Primeira visita</a></li>
           <li><a href="${r}glossario/">Glossário de pele</a></li>
           <li><a href="${r}cuidados/">Cuidados depois do procedimento</a></li>
@@ -145,7 +149,8 @@ ${corpo}
     </div>
   </div>
 </footer>
-<a class="whats" href="${waLink('Olá, Camila! Vim pelo site e gostaria de agendar uma avaliação.')}" rel="noopener" target="_blank" aria-label="Falar no WhatsApp">${ICONES.whats}<span>WhatsApp</span></a>
+<a class="whats${comBarra ? ' whats--com-barra' : ''}" href="${waLink('Olá, Camila! Vim pelo site e gostaria de agendar uma avaliação.')}" rel="noopener" target="_blank" aria-label="Falar no WhatsApp">${ICONES.whats}<span>WhatsApp</span></a>
+${comBarra ? `<div class="barra-agendar" data-barra-agendar><a class="botao" href="${r}agendar/">Agendar avaliação</a><a class="barra-whats" href="${waLink('Olá, Camila! Vim pelo site e gostaria de agendar uma avaliação.')}" rel="noopener" target="_blank" aria-label="Falar no WhatsApp">${ICONES.whats}</a></div>` : ''}
 <script src="${r}${v('assets/js/config.js')}"></script>
 <script src="${r}${v('assets/js/site.js')}" defer></script>
 ${scripts.map((s) => `<script src="${r}${v(s)}" defer></script>`).join('\n')}
@@ -223,7 +228,7 @@ function inicio() {
       <p class="eyebrow">${esc(C.titulo)} · Cascavel – PR</p>
       <h1 id="t-inicio">${esc(C.frase)}</h1>
       <p class="lead">Estética avançada com avaliação individual: a Camila escuta você, entende a sua pele e indica o cuidado que faz sentido para a sua rotina.</p>
-      <div class="acoes"><a class="botao" href="agendar/">Agendar avaliação</a><a class="botao botao--contorno" href="#sobre">Conheça a Camila</a></div>
+      <div class="acoes"><a class="botao" href="agendar/">Agendar avaliação</a><a class="botao botao--contorno" href="sobre/">Conheça a Camila</a></div>
       <ul class="selos" aria-label="Informações rápidas"><li>${esc(C.conselho)}</li><li>Cascavel – PR</li><li>Somente com hora marcada</li><li>Segunda a sábado</li></ul>
     </div>
     <div class="foto-arco">
@@ -246,7 +251,8 @@ function inicio() {
     <div>
       <p class="eyebrow">Sobre a Camila</p>
       <h2 id="t-sobre">Enfermeira esteta, com um olhar cuidadoso para cada pessoa</h2>
-      <p>${ph('[Texto de apresentação da Camila: formação, especializações, tempo de experiência e o jeito dela de cuidar.]')}</p>
+      <div data-vitrine="sobre"><p>${ph('[Texto de apresentação da Camila: formação, especializações, tempo de experiência e o jeito dela de cuidar.]')}</p></div>
+      <p><a href="sobre/">Conheça a história e a formação da Camila →</a></p>
       <p class="assinatura">${esc(C.profissional)}</p>
       <p class="pequeno suave">${esc(C.titulo)} · ${esc(C.conselho)}</p>
       <div class="diferenciais">${D.diferenciais.map((d) => `<div><strong>${esc(d.t)}</strong><span>${esc(d.d)}</span></div>`).join('')}</div>
@@ -291,12 +297,32 @@ function inicio() {
   <div class="wrap">
     <h2 id="t-aval">O que dizem as clientes</h2>
     <p>As avaliações ficam no Google, escritas pelas próprias clientes.</p>
-    <div class="grade">
+    <div class="grade" data-vitrine="depoimentos">
       <div class="cartao">${ph('[Avaliação real do Google 1 — com autorização]')}</div>
       <div class="cartao">${ph('[Avaliação real do Google 2 — com autorização]')}</div>
       <div class="cartao">${ph('[Avaliação real do Google 3 — com autorização]')}</div>
     </div>
     <div class="acoes"><a class="botao" style="background:#fff;color:var(--tinta);border-color:#fff" href="${C.google.perfil}" rel="noopener" target="_blank">Ver no Google</a>${C.google.avaliar ? `<a class="botao botao--contorno" style="color:#fff;border-color:#fff" href="${C.google.avaliar}" rel="noopener" target="_blank">Deixar minha avaliação</a>` : `<span class="placeholder">[link "Deixar minha avaliação" do Perfil da Empresa no Google]</span>`}</div>
+  </div>
+</section>
+
+<section class="secao" aria-labelledby="t-bib" data-vitrine-bloco hidden>
+  <div class="wrap">
+    <p class="eyebrow">Do Instagram da Camila</p>
+    <h2 id="t-bib">Biblioteca de conteúdos</h2>
+    <p class="lead">Vídeos e posts que explicam os procedimentos e os cuidados com a pele, organizados por tema.</p>
+    <div class="grade grade--bib" data-vitrine="biblioteca" data-modo="destaques" data-limite="3"></div>
+    <p class="centro" style="margin-top:24px"><a class="botao botao--contorno" href="biblioteca/">Ver a biblioteca</a></p>
+  </div>
+</section>
+
+<section class="secao secao--creme" aria-labelledby="t-ad" data-vitrine-bloco hidden>
+  <div class="wrap">
+    <p class="eyebrow">Resultados reais</p>
+    <h2 id="t-ad">Antes e depois</h2>
+    <p class="lead">Fotos publicadas com a autorização das clientes. Os resultados variam de pessoa para pessoa.</p>
+    <div class="grade grade--ad" data-vitrine="galeria" data-limite="2"></div>
+    <p class="centro" style="margin-top:24px"><a class="botao botao--contorno" href="antes-e-depois/">Ver mais</a></p>
   </div>
 </section>
 
@@ -330,7 +356,7 @@ function inicio() {
     ${blocoMapa()}
   </div>
 </section>`;
-  layout({ caminho: '', titulo: C.nome, descricao: `${C.profissional}, ${C.titulo.toLowerCase()} em Cascavel – PR (${C.conselho}). Gerenciamento de pele, injetáveis, tecnologias e corporais, com avaliação individual e hora marcada.`, corpo, jsonld: [jsonldNegocio], scripts: ['assets/js/horarios.js', 'assets/js/guia.js'], prioridade: '1.0' });
+  layout({ caminho: '', titulo: C.nome, descricao: `${C.profissional}, ${C.titulo.toLowerCase()} em Cascavel – PR (${C.conselho}). Gerenciamento de pele, injetáveis, tecnologias e corporais, com avaliação individual e hora marcada.`, corpo, jsonld: [jsonldNegocio], scripts: ['assets/js/horarios.js', 'assets/js/guia.js', 'assets/js/vitrine.js'], prioridade: '1.0' });
 }
 
 function blocoContato() {
@@ -399,6 +425,17 @@ function procedimentoPagina(p) {
   <details class="pergunta"><summary>Dói?</summary><p>${ph('[Resposta da Camila.]')}</p></details>
   <details class="pergunta"><summary>Quantas sessões são necessárias?</summary><p>Depende de cada caso e é definido na avaliação. ${ph('[Complemento da Camila.]')}</p></details>
   <details class="pergunta"><summary>Posso voltar à rotina no mesmo dia?</summary><p>${ph('[Resposta da Camila.]')}</p></details>
+</div></div>
+<div class="secao secao--creme" data-vitrine-bloco hidden><div class="wrap">
+  <h2>Antes e depois</h2>
+  <p class="pequeno suave">Fotos publicadas com a autorização das clientes. Os resultados variam de pessoa para pessoa.</p>
+  <div class="grade grade--ad" data-vitrine="galeria" data-proc="${p.slug}"></div>
+</div></div>
+<div class="secao" data-vitrine-bloco hidden><div class="wrap">
+  <h2>No Instagram da Camila</h2>
+  <div class="grade grade--bib" data-vitrine="biblioteca" data-modo="proc" data-proc="${p.slug}" data-limite="6"></div>
+</div></div>
+<div class="secao" style="padding-top:0"><div class="estreito conteudo">
   ${termos.length ? `<h2>Termos relacionados</h2><p>${termos.map((t) => `<a href="${r}glossario/#${slugify(t.termo)}">${esc(t.termo)}</a>`).join(' · ')}</p>` : ''}
   <p class="pequeno suave" style="margin-top:32px">Os resultados variam de pessoa para pessoa. Este conteúdo é informativo e não substitui a avaliação presencial.</p>
 </div></div>`;
@@ -406,6 +443,7 @@ function procedimentoPagina(p) {
     caminho: `procedimentos/${p.slug}/`, titulo: p.nome, descricao: `${p.resumo} Com ${C.profissional}, ${C.titulo.toLowerCase()} em Cascavel – PR.`, corpo,
     migalhas: [['Procedimentos', 'procedimentos/'], [p.nome, `procedimentos/${p.slug}/`]],
     jsonld: [{ '@context': 'https://schema.org', '@type': 'MedicalProcedure', name: p.nome, description: p.resumo, url: `${C.site}/procedimentos/${p.slug}/`, provider: { '@id': C.site + '/#clinica' } }],
+    scripts: ['assets/js/vitrine.js'],
   });
   const pg = paginas[paginas.length - 1];
   pg.html = comCabecalho(pg.html, cab(c.nome, p.nome, p.resumo, ficha));
@@ -498,6 +536,77 @@ function primeiraVisita() {
   layout({ caminho: 'primeira-visita/', titulo: 'Primeira visita', descricao: 'Como é a primeira avaliação: o que esperar, quanto tempo dura, o que levar e como chegar.', corpo, migalhas: [['Primeira visita', 'primeira-visita/']], prioridade: '0.8' });
   const pg = paginas[paginas.length - 1];
   pg.html = comCabecalho(pg.html, cab('Primeira visita', 'Como é a sua avaliação', 'Tudo o que você precisa saber antes de vir.'));
+}
+
+// ---------------------------------------------------------------- Sobre, Biblioteca e Antes e depois (textos e conteúdos vêm do painel)
+function sobrePagina() {
+  const corpo = `<section class="secao"><div class="wrap sobre">
+  <div class="foto">
+    <picture>
+      <source type="image/webp" srcset="../assets/img/fotos/camila-retrato-420.webp 420w, ../assets/img/fotos/camila-retrato.webp 606w" sizes="(max-width: 860px) 90vw, 460px">
+      <img src="../assets/img/fotos/camila-retrato.webp" width="606" height="816" alt="${esc(C.profissional)}, ${esc(C.titulo.toLowerCase())}">
+    </picture>
+  </div>
+  <div class="conteudo">
+    <h2>Quem é a Camila</h2>
+    <div data-vitrine="sobre"><p>${ph('[Texto de apresentação da Camila: formação, especializações, tempo de experiência e o jeito dela de cuidar.]')}</p></div>
+    <p class="assinatura">${esc(C.profissional)}</p>
+    <p class="pequeno suave">${esc(C.titulo)} · ${esc(C.conselho)}</p>
+    <div data-vitrine-bloco hidden>
+      <h2>Formação</h2>
+      <ul class="formacao" data-vitrine="formacao"></ul>
+    </div>
+  </div>
+</div></section>
+<section class="secao secao--creme" aria-labelledby="t-jeito"><div class="wrap">
+  <h2 id="t-jeito">Como a Camila trabalha</h2>
+  <div class="diferenciais">${D.diferenciais.map((d) => `<div><strong>${esc(d.t)}</strong><span>${esc(d.d)}</span></div>`).join('')}</div>
+</div></section>
+<section class="secao" aria-labelledby="t-bib" data-vitrine-bloco hidden><div class="wrap">
+  <h2 id="t-bib">Conteúdos da Camila</h2>
+  <div class="grade grade--bib" data-vitrine="biblioteca" data-modo="destaques" data-limite="3"></div>
+  <p style="margin-top:18px"><a href="../biblioteca/">Ver a biblioteca completa →</a></p>
+</div></section>
+<section class="secao secao--creme" aria-labelledby="t-espaco"><div class="wrap contato">
+  <div><h2 id="t-espaco">O espaço</h2><p>Atendimento individual, somente com hora marcada, num ambiente reservado e preparado para procedimentos estéticos.</p>${blocoContato()}</div>
+  ${blocoMapa()}
+</div></section>
+<div class="wrap" style="margin:56px auto 72px"><div class="chamada"><div><h2>Vamos conversar sobre a sua pele?</h2><p>A primeira etapa é uma avaliação com calma, sem compromisso.</p></div><a class="botao" href="../agendar/?procedimento=avaliacao-facial">Agendar avaliação</a></div></div>`;
+  layout({ caminho: 'sobre/', titulo: `Sobre ${C.profissional}`, descricao: `Conheça ${C.profissional}, ${C.titulo.toLowerCase()} em Cascavel – PR (${C.conselho}): formação, jeito de trabalhar e o espaço de atendimento.`, corpo,
+    migalhas: [['Sobre', 'sobre/']], scripts: ['assets/js/vitrine.js'], ogTipo: 'profile', prioridade: '0.9',
+    jsonld: [{ '@context': 'https://schema.org', '@type': 'Person', name: C.profissional, jobTitle: C.titulo, url: `${C.site}/sobre/`, worksFor: { '@id': C.site + '/#clinica' }, sameAs: [`https://www.instagram.com/${C.instagram}/`] }] });
+  const pg = paginas[paginas.length - 1];
+  pg.html = comCabecalho(pg.html, cab('Sobre', `Prazer, ${C.profissional.split(' ')[0]}`, `${C.titulo} em Cascavel – PR, com um olhar cuidadoso para cada pessoa.`));
+}
+function bibliotecaPagina() {
+  const corpo = `<div class="secao"><div class="wrap">
+  <div class="filtros" role="group" aria-label="Filtrar por tema" data-bib-filtros hidden></div>
+  <div class="bib-busca" data-bib-busca-campo hidden><label class="campo"><span>Buscar na biblioteca</span><input type="search" data-bib-busca placeholder="Ex.: toxina, manchas, sol"></label><span class="pequeno suave" data-bib-total aria-live="polite"></span></div>
+  <div class="grade grade--bib" data-vitrine="biblioteca" data-modo="todos"></div>
+  <p class="aviso-vazio" data-bib-vazio hidden>Em breve, os conteúdos do Instagram da Camila vão aparecer aqui. Enquanto isso, veja no <a href="https://www.instagram.com/${C.instagram}/" rel="noopener" target="_blank">@${C.instagram}</a>.</p>
+  <p class="pequeno suave" style="margin-top:24px">Para proteger a sua privacidade, o conteúdo do Instagram só carrega quando você toca em “Assistir aqui” ou “Ver aqui”.</p>
+</div></div>
+<section class="secao secao--creme" aria-labelledby="t-artigos"><div class="wrap">
+  <h2 id="t-artigos">Artigos</h2>
+  <div class="grade">${D.conteudos.map((a) => cartaoArtigo(a, '../')).join('')}</div>
+  <p style="margin-top:18px"><a href="../glossario/">Glossário de pele →</a></p>
+</div></section>`;
+  layout({ caminho: 'biblioteca/', titulo: 'Biblioteca de conteúdos', descricao: `Vídeos, posts e artigos da ${C.titulo.toLowerCase()} ${C.profissional} sobre procedimentos estéticos e cuidados com a pele, organizados por tema.`, corpo,
+    migalhas: [['Biblioteca', 'biblioteca/']], scripts: ['assets/js/vitrine.js'], prioridade: '0.8' });
+  const pg = paginas[paginas.length - 1];
+  pg.html = comCabecalho(pg.html, cab('Biblioteca', 'Biblioteca de conteúdos', 'Os vídeos e posts do Instagram da Camila, organizados por tema, e os artigos do site.'));
+}
+function antesDepoisPagina() {
+  const corpo = `<div class="secao"><div class="wrap">
+  <div class="grade grade--ad" data-vitrine="galeria"></div>
+  <p class="aviso-vazio" data-gal-vazio hidden>Em breve, fotos de antes e depois publicadas com a autorização das clientes.</p>
+  <p class="pequeno suave" style="margin-top:28px">As fotos são publicadas somente com a autorização por escrito de cada cliente, sem identificação. Os resultados variam de pessoa para pessoa; a indicação é feita na avaliação.</p>
+</div></div>
+<div class="wrap" style="margin-bottom:72px"><div class="chamada"><div><h2>Quer saber o que funciona para você?</h2><p>Na avaliação, a Camila indica o cuidado certo para a sua pele.</p></div><a class="botao" href="../agendar/?procedimento=avaliacao-facial">Agendar avaliação</a></div></div>`;
+  layout({ caminho: 'antes-e-depois/', titulo: 'Antes e depois', descricao: `Fotos de antes e depois de procedimentos feitos por ${C.profissional} em Cascavel – PR, publicadas com autorização das clientes.`, corpo,
+    migalhas: [['Antes e depois', 'antes-e-depois/']], scripts: ['assets/js/vitrine.js'], prioridade: '0.7' });
+  const pg = paginas[paginas.length - 1];
+  pg.html = comCabecalho(pg.html, cab('Resultados', 'Antes e depois', 'Cada pele responde de um jeito. Estas são algumas clientes que autorizaram mostrar o resultado.'));
 }
 
 // ---------------------------------------------------------------- Vale-presente
@@ -633,12 +742,12 @@ function privacidade() {
   <h2>Bases legais</h2>
   <p>Execução do atendimento que você pediu, cumprimento de obrigações legais e regulatórias, tutela da saúde (para os dados de saúde) e o seu consentimento, quando for o caso (por exemplo, uso de imagem).</p>
   <h2>Quem tem acesso</h2>
-  <p>Os dados de saúde e as fotos são vistos apenas pela Camila e pela profissional que fizer o seu atendimento. Cada acesso a esses dados fica registrado. Fotos de antes e depois nunca são publicadas no site; qualquer uso de imagem depende de termo assinado por você, que pode ser revogado.</p>
+  <p>Os dados de saúde e as fotos são vistos apenas pela Camila e pela profissional que fizer o seu atendimento. Cada acesso a esses dados fica registrado. Fotos de antes e depois só são publicadas no site com o termo de uso de imagem assinado por você, sem o seu nome; você pode revogar a qualquer momento, e as fotos saem do site. As fotos originais continuam privadas.</p>
   <p>Usamos serviços do Google (Planilhas, Drive, Agenda e Gmail) para guardar e enviar as informações, e o GitHub para hospedar este site. Não vendemos nem compartilhamos dados para publicidade.</p>
   <h2>Por quanto tempo guardamos</h2>
   <p>Os registros de atendimento e de saúde são guardados pelo prazo exigido pelas normas de saúde e do conselho profissional. Dados de contato de quem não chegou a ser atendida são apagados em até ${ph('[12]')} meses. Dados financeiros seguem os prazos fiscais.</p>
   <h2>Cookies</h2>
-  <p>Este site não usa cookies de publicidade nem de estatística. O mapa do Google só é carregado se você tocar em “Mostrar mapa”.</p>
+  <p>Este site não usa cookies de publicidade nem de estatística. O mapa do Google só é carregado se você tocar em “Mostrar mapa”, e os vídeos e posts do Instagram (na Biblioteca) só carregam se você tocar em “Assistir aqui” ou “Ver aqui”; a partir daí, valem as regras de privacidade do Google ou do Instagram.</p>
   <h2>Seus direitos</h2>
   <p>Você pode pedir confirmação, cópia, correção, anonimização, portabilidade ou exclusão dos seus dados, e revogar consentimentos. Faça o pedido na página <a href="../meus-dados/">Meus dados</a>. Respondemos em até 15 dias. Alguns dados precisam ser mantidos por obrigação legal; nesses casos, explicamos o motivo.</p>
   <h2>Segurança</h2>
@@ -825,6 +934,9 @@ D.procedimentos.forEach(procedimentoPagina);
 objetivoPagina();
 agendarPagina();
 primeiraVisita();
+sobrePagina();
+bibliotecaPagina();
+antesDepoisPagina();
 valePresente();
 glossarioPagina();
 cuidadosIndex();
