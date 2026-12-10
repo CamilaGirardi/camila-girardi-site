@@ -88,9 +88,9 @@ const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOSt
     console.log('Início: pendências do servidor');
     const ctx = await contexto(COMPUTADOR);
     let pg = await abrir(ctx, '/gestao/');
-    verificar((await pg.textContent('.versao')).includes('V1.16'), 'versão V1.16 na entrada');
+    verificar((await pg.textContent('.versao')).includes('V1.17'), 'versão V1.17 na entrada');
     await entrar(pg, C);
-    verificar((await pg.textContent('.menu .rodape')).includes('V1.16'), 'versão V1.16 no painel');
+    verificar((await pg.textContent('.menu .rodape')).includes('V1.17'), 'versão V1.17 no painel');
     await pg.waitForFunction(() => /Pré-anamnese/.test(document.querySelector('[data-conteudo]').textContent), null, { timeout: 10000 });
     let tx = await texto(pg);
     verificar(tx.includes('Paula Respondeu respondeu') && tx.includes('falta revisar'), 'Início: pré-anamnese para revisar');
@@ -151,6 +151,27 @@ const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOSt
     await pg.click('form:has([name="agendaBloqueia"]) [type="submit"]');
     await pg.waitForFunction(() => /Configurações salvas/.test(document.querySelector('.avisos').textContent));
     verificar(g.linhas('Config').find((r) => r.chave === 'agendaBloqueia').valor === 'Não', 'liga/desliga do bloqueio salvo');
+    // Agenda da Camila: e-mail da agenda; antes de compartilhar dá erro claro; depois os atendimentos vão para lá
+    const formAg = 'form:has([name="agendaId"])';
+    await pg.fill('[name="agendaId"]', 'nao-e-email');
+    await pg.click(formAg + ' [type="submit"]');
+    await pg.waitForFunction(() => /Confira: E-mail da sua agenda Google/.test(document.querySelector('form:has([name="agendaId"]) [data-erro]').textContent));
+    verificar(await pg.getAttribute('[name="agendaId"]', 'aria-invalid') === 'true', 'e-mail da agenda inválido: avisa e marca o campo');
+    await pg.fill('[name="agendaId"]', 'Camila.Teste@Gmail.com');
+    await pg.click(formAg + ' [type="submit"]');
+    await pg.waitForFunction(() => /Configurações salvas/.test(document.querySelector('.avisos').textContent) && /camila\.teste@gmail\.com/.test(document.querySelector('[data-conteudo]').textContent), null, { timeout: 10000 });
+    verificar(g.linhas('Config').find((r) => r.chave === 'agendaId').valor === 'camila.teste@gmail.com', 'e-mail da agenda salvo e mostrado em "Agenda usada"');
+    await pg.click('[data-agenda-agora]');
+    await pg.waitForFunction(() => /ainda não foi compartilhada/.test(document.querySelector('.avisos').textContent), null, { timeout: 10000 });
+    await pg.waitForFunction(() => /Último erro[\s\S]*ainda não foi compartilhada/.test(document.querySelector('[data-conteudo]').textContent), null, { timeout: 10000 });
+    verificar(true, 'agenda não compartilhada: aviso claro e erro na situação');
+    const dela = g.calendar.cal('camila.teste@gmail.com', 'Camila', false); dela._listada = false;
+    await pg.click('[data-agenda-agora]');
+    await pg.waitForFunction(() => /Agenda Google atualizada: 3 novo/.test(document.querySelector('.avisos').textContent), null, { timeout: 10000 });
+    verificar(Object.values(dela._events).filter((e) => e.getTag('cgAgendamento')).length === 3, 'compartilhada: os 3 atendimentos vão para a agenda dela');
+    await pg.waitForFunction(() => !/Último erro/.test(document.querySelector('[data-conteudo]').textContent), null, { timeout: 10000 });
+    verificar(true, 'o erro some da situação');
+    await pg.click('details:has(> summary:text("Como ligar a sua agenda")) > summary');
     await conferir(pg, 'Configurações › Sistema');
     await pg.screenshot({ path: path.join(SAIDA, 'etapa7-sistema-computador.png'), fullPage: true });
     await ir(pg, 'configuracoes/registro');
@@ -260,7 +281,7 @@ const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOSt
     await pg.waitForSelector('[data-conteudo] h1', { timeout: 10000 });
     await espera(800);
     tx = await texto(pg);
-    verificar(tx.length > 50 && (await pg.textContent('.menu .rodape')).includes('V1.16') && (await pg.$$eval('link[rel=stylesheet]', (ls) => ls.every((l) => l.sheet))), 'sem internet, o painel abre do aparelho (páginas, estilos e scripts guardados)');
+    verificar(tx.length > 50 && (await pg.textContent('.menu .rodape')).includes('V1.17') && (await pg.$$eval('link[rel=stylesheet]', (ls) => ls.every((l) => l.sheet))), 'sem internet, o painel abre do aparelho (páginas, estilos e scripts guardados)');
     await ctx.close();
 
     console.log('Celular');

@@ -153,8 +153,10 @@ function makeCalendar() {
     cals[id] = api; return api;
   }
   const CalendarApp = {
-    getAllCalendars: () => Object.values(cals), getCalendarById: i => cals[i] || null,
-    subscribeToCalendar: i => cals[i] || cal(i, i, false), getDefaultCalendar: () => cals.primary,
+    // Agenda de outra pessoa: só existe se foi compartilhada (compartilhada[i]); fica na lista depois de assinada
+    getAllCalendars: () => Object.values(cals), getCalendarById: i => (cals[i] && cals[i]._listada !== false ? cals[i] : null),
+    subscribeToCalendar: i => { if (!cals[i]) throw new Error('Agenda não encontrada: ' + i); cals[i]._listada = true; return cals[i]; },
+    getDefaultCalendar: () => cals.primary,
   };
   cal('primary', 'Agenda principal', true);
   return { CalendarApp, cals, cal };

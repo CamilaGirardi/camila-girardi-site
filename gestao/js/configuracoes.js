@@ -19,7 +19,7 @@
       ['Agenda do site', ['intervaloMin', 'passoMin', 'diasAFrente', 'antecedenciaHoras', 'prazoRemarcarHoras']],
     ],
   };
-  var ROTULOS = { nomeClinica: 'Nome da clínica', emailClinica: 'E-mail da clínica', emailAdmin: 'E-mail da administradora', whatsapp: 'WhatsApp (55 + DDD + número)', endereco: 'Endereço',
+  var ROTULOS = { nomeClinica: 'Nome da clínica', emailClinica: 'E-mail da clínica', emailAdmin: 'E-mail da administradora', whatsapp: 'WhatsApp (55 + DDD + número)', agendaId: 'E-mail da sua agenda Google', endereco: 'Endereço',
     pixChave: 'Chave Pix', pixNome: 'Nome no Pix', pixCidade: 'Cidade no Pix', prazoSinalHoras: 'Prazo para pagar o sinal (horas)', metaFaturamento: 'Meta de faturamento (R$)', metaAtendimentos: 'Meta de atendimentos',
     sumidaMeses: 'Cliente “sumida” depois de (meses)', recompensaIndicacao: 'Recompensa por indicação (texto)', recompensaValor: 'Crédito por indicação (R$)', validadeValeMeses: 'Validade do vale-presente (meses)', avaliarGoogle: 'Link de avaliação no Google',
     politicaFaltas: 'Política de faltas (texto curto)', tempMin: 'Temperatura mínima da geladeira (°C)', tempMax: 'Temperatura máxima da geladeira (°C)', itensLimpezaDiaria: 'Itens da limpeza diária (um por linha)', itensLimpezaTerminal: 'Itens da limpeza terminal (um por linha)', linkNfse: 'Portal da NFS-e', segunda: 'Segunda', terca: 'Terça', quarta: 'Quarta', quinta: 'Quinta', sexta: 'Sexta', sabado: 'Sábado', domingo: 'Domingo',
@@ -169,9 +169,16 @@
         (x.backupPasta ? linha('Pasta (só você vê)', '<a href="' + esc(x.backupPasta) + '" target="_blank" rel="noopener">Abrir no Google Drive</a>') : '') + '</div>' : '') +
       '<p class="pequeno suave">A cópia é da planilha inteira, todo dia a partir das 8h. Para voltar uma cópia, abra a pasta, escolha o dia e use Arquivo › Fazer uma cópia.</p>' +
       '<div class="erro-form" data-erro hidden></div><div class="botoes"><button type="button" class="bt bt--contorno" data-backup>Fazer uma cópia agora</button><button class="bt" type="submit">Salvar</button></div></form>' +
-      '<form class="cartao" data-form-msg="" novalidate><h2>Agenda Google</h2><div class="filtros" style="margin:8px 0;flex-direction:column;align-items:flex-start">' + liga('agendaGoogle') + liga('agendaBloqueia') + '</div>' +
-      (st && !st.erro && x.agendaLigada ? '<div class="lista-linhas">' + linha('Última atualização', esc(quandoTxt(x.agendaUltima))) + (x.agendaErro ? linha('Último erro', '<span class="selo selo--vermelho">' + esc(x.agendaErro) + '</span>') : '') + '</div>' : '') +
-      '<p class="pequeno suave">Os atendimentos entram na sua agenda principal do Google (a cada hora ou pelo botão). Compromissos com horário bloqueiam o site; os de dia inteiro não (para folgas, use um bloqueio na Agenda do painel). Na Agenda do painel, os compromissos aparecem em cinza.</p>' +
+      '<form class="cartao" data-form-msg="" novalidate><h2>Agenda Google</h2>' +
+      '<label class="campo"><span>E-mail da sua agenda Google</span><input name="agendaId" type="email" inputmode="email" autocomplete="off" maxlength="120" data-txt placeholder="ex.: seunome@gmail.com" value="' + esc(valor('agendaId')) + '"></label>' +
+      '<div class="filtros" style="margin:8px 0;flex-direction:column;align-items:flex-start">' + liga('agendaGoogle') + liga('agendaBloqueia') + '</div>' +
+      (st && !st.erro && x.agendaLigada ? '<div class="lista-linhas">' + linha('Agenda usada', valor('agendaId') ? esc(valor('agendaId')) : 'a da conta do sistema (escreva o e-mail da sua agenda acima)') + linha('Última atualização', esc(quandoTxt(x.agendaUltima))) + (x.agendaErro ? linha('Último erro', '<span class="selo selo--vermelho">' + esc(x.agendaErro) + '</span>') : '') + '</div>' : '') +
+      '<details class="pequeno" style="margin:8px 0"><summary>Como ligar a sua agenda (uma vez só)</summary><ol style="margin:6px 0 0;padding-left:20px">' +
+        '<li>No computador, abra o Google Agenda com a sua conta e, à esquerda, em “Minhas agendas”, passe o mouse na sua agenda › ⋮ › Configurações e compartilhamento.</li>' +
+        '<li>Em “Compartilhar com pessoas e grupos específicos”, toque em “Adicionar pessoas”, coloque o e-mail da conta dona do sistema (quem cuida do sistema informa) e escolha <strong>Fazer alterações nos eventos</strong>.</li>' +
+        '<li>Aqui, escreva o e-mail da sua agenda, marque “Copiar os atendimentos…” e toque em Salvar.</li>' +
+        '<li>Toque em “Atualizar a agenda agora”: os atendimentos aparecem na sua agenda. Se der erro, ele aparece acima.</li></ol></details>' +
+      '<p class="pequeno suave">Os atendimentos entram na sua agenda do Google (a cada hora ou pelo botão). Compromissos com horário bloqueiam o site; os de dia inteiro não (para folgas, use um bloqueio na Agenda do painel). Na Agenda do painel, os compromissos aparecem em cinza.</p>' +
       '<div class="erro-form" data-erro hidden></div><div class="botoes"><button type="button" class="bt bt--contorno" data-agenda-agora' + (valor('agendaGoogle') === 'Sim' ? '' : ' disabled') + '>Atualizar a agenda agora</button><button class="bt" type="submit">Salvar</button></div></form>';
   }
   function registro() {
@@ -242,7 +249,7 @@
         salvar(v, f);
       } else if (f.hasAttribute('data-form-msg')) {
         P.$$('input[type=checkbox]', f).forEach(function (i) { var val = i.checked ? 'Sim' : 'Não'; if (val !== valor(i.name)) v[i.name] = val; });
-        P.$$('textarea', f).forEach(function (i) { if (i.value.trim() !== valor(i.name)) v[i.name] = i.value.trim(); });
+        P.$$('textarea,input[data-txt]', f).forEach(function (i) { i.removeAttribute('aria-invalid'); var val = i.value.trim(); if (i.type === 'email') val = val.toLowerCase(); if (val !== valor(i.name)) v[i.name] = val; });
         salvar(v, f, function () { if (aba === 'sistema') { carregarSistema(); desenhar(); } });
       } else if (f.hasAttribute('data-form-taxas')) {
         var tx = {}, mal = false;

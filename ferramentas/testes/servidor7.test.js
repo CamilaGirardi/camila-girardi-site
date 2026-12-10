@@ -32,7 +32,7 @@ bloco('Cópia de segurança diária no Drive (guarda 30)', () => {
   g.rodar('rotinaHoraria');
   const st = P(g, 'status', { token });
   verificar(st.ok && st.backupUltimo.startsWith('2026-12-07') && !st.backupErro && st.backupPasta.includes('drive.google.com'), 'a rotina das 8h em diante faz a cópia e a situação mostra a hora');
-  verificar(st.gatilho === true && st.rotinaUltima.startsWith('2026-12-07') && st.versaoServidor === '1.8', 'situação: gatilho de hora em hora, última rotina e versão');
+  verificar(st.gatilho === true && st.rotinaUltima.startsWith('2026-12-07') && st.versaoServidor === '1.9', 'situação: gatilho de hora em hora, última rotina e versão');
   const pasta = g.drive.DriveApp.getFolderById(g.props.PASTA_BACKUP);
   const nomes = () => { const it = pasta.getFiles(), l = []; while (it.hasNext()) l.push(it.next().getName()); return l; };
   verificar(nomes().length === 1 && /^Cópia 2026-12-07 \d\d-\d\d — Camila Girardi — Sistema$/.test(nomes()[0]), 'cópia com data no nome, numa pasta só dela');
@@ -51,6 +51,27 @@ bloco('Cópia de segurança diária no Drive (guarda 30)', () => {
   delete g.drive.files[g.props.PLANILHA_ID];
   const e = P(g, 'backupAgora', { token });
   verificar(!e.ok && e.erro === 'google' && /não encontrado/i.test(e.mensagem) && P(g, 'status', { token }).backupErro, 'se der erro, aparece na situação do sistema');
+});
+
+bloco('Agenda Google da Camila: escolhida pelo e-mail, compartilhada com a conta do sistema', () => {
+  const { g, token } = base();
+  agendar(g);
+  verificar(P(g, 'salvarConfig', { token, valores: { agendaId: 'isso não é e-mail' } }).erro === 'invalido', 'e-mail da agenda inválido é recusado');
+  P(g, 'salvarConfig', { token, valores: { agendaGoogle: 'Sim', agendaId: 'Camila.Teste@Gmail.com' } });
+  verificar(P(g, 'config', { token }).config.some((c) => c.chave === 'agendaId' && c.valor === 'camila.teste@gmail.com'), 'e-mail da agenda guardado (em minúsculas)');
+  const r0 = P(g, 'agendaAgora', { token });
+  verificar(!r0.ok && r0.erro === 'google' && /compartilhada/.test(r0.mensagem) && P(g, 'status', { token }).agendaErro, 'agenda ainda não compartilhada: erro claro na situação');
+  verificar(Object.keys(g.calendar.cals.primary._events).length === 0, 'nada vai para a agenda da conta do sistema');
+  const dela = g.calendar.cal('camila.teste@gmail.com', 'Camila', false); dela._listada = false;
+  const r = P(g, 'agendaAgora', { token });
+  verificar(r.ok && r.criados === 1 && Object.keys(dela._events).length === 1 && !P(g, 'status', { token }).agendaErro, 'compartilhada: o atendimento entra na agenda dela e o erro some');
+  verificar(Object.keys(g.calendar.cals.primary._events).length === 0, 'a agenda da conta do sistema continua vazia');
+  const p = g.ctx.Utilities.parseDate('2026-12-10 14:00', 'America/Sao_Paulo', 'yyyy-MM-dd HH:mm');
+  dela.createEvent('Dentista', p, new Date(p.getTime() + 3600000));
+  g.cache && Object.keys(g.cache).forEach((k) => delete g.cache[k]);
+  const h = g.get({ acao: 'horarios', procedimento: 'microagulhamento', inicio: '2026-12-10', fim: '2026-12-10' }).datas['2026-12-10'];
+  verificar(!h.includes('14:00') && h.includes('09:00'), 'compromisso da agenda dela bloqueia o horário no site');
+  verificar(P(g, 'eventosGoogle', { token, inicio: '2026-12-10', fim: '2026-12-10' }).eventos.some((e) => e.titulo === 'Dentista'), 'o painel mostra os compromissos dela');
 });
 
 bloco('Agenda Google: atendimentos vão para a agenda; compromissos bloqueiam o site', () => {
