@@ -206,7 +206,7 @@ const limpo = (t) => String(t).replace(/\s+/g, ' ');
     const ROTAS = ['inicio', 'clientes', 'clientes/' + ags[0].clienteId, 'agenda', 'agenda/semana/' + DIA, 'agenda/mes/' + DIA, 'atendimento', 'atendimento/' + ags[0].id,
       'financeiro/resultado', 'financeiro/lancamentos', 'financeiro/receber', 'financeiro/pagar', 'financeiro/fluxo', 'financeiro/clientes', 'financeiro/categorias',
       'financeiro/caixa', 'orcamentos', 'relatorios', 'relacionamento/campanhas', 'configuracoes/despesas',
-      'procedimentos', 'relacionamento', 'tarefas', 'controles', 'controles/limpeza', 'controles/relatorio', 'documentos', 'lgpd', 'resultado', 'parceria', 'calculadoras',
+      'procedimentos', 'relacionamento', 'site', 'tarefas', 'controles', 'controles/limpeza', 'controles/relatorio', 'documentos', 'lgpd', 'resultado', 'parceria', 'calculadoras',
       'configuracoes', 'configuracoes/sistema', 'configuracoes/registro', 'ajuda'];
     const pc = await contexto(COMPUTADOR);
     pg = await abrir(pc, '/gestao/');

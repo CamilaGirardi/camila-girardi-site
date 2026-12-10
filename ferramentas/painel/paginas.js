@@ -95,7 +95,7 @@ function entrada(V) {
 function painel(V) {
   // menu em grupos: o de todo dia em cima; o que é raro fica em "Mais" (fechado)
   const GRUPOS = [['Dia a dia', ['inicio', 'agenda', 'atendimento', 'clientes']], ['Clínica', ['controles', 'procedimentos', 'tarefas']], ['Dinheiro', ['financeiro', 'orcamentos']],
-    ['Crescer', ['relacionamento', 'site', 'relatorios', 'resultado']], ['Mais', ['documentos', 'lgpd', 'parceria', 'calculadoras', 'configuracoes', 'ajuda'], true]];
+    ['Crescer', ['relacionamento', 'relatorios', 'resultado']], ['Mais', ['site', 'documentos', 'lgpd', 'parceria', 'calculadoras', 'configuracoes', 'ajuda'], true]];
   const itens = [['inicio', 'Início'], ['clientes', 'Clientes'], ['agenda', 'Agenda'], ['atendimento', 'Atendimento'], ['orcamentos', 'Orçamentos'], ['financeiro', 'Financeiro'],
     ['procedimentos', 'Procedimentos e estoque'], ['relacionamento', 'Relacionamento'], ['site', 'Site'], ['tarefas', 'Tarefas'], ['controles', 'Geladeira e limpeza'], ['documentos', 'Documentos'], ['lgpd', 'Pedidos LGPD'],
     ['resultado', 'Meu resultado'], ['relatorios', 'Relatórios'], ['parceria', 'Parceria'], ['calculadoras', 'Calculadoras'], ['configuracoes', 'Configurações'], ['ajuda', 'Como usar']];
