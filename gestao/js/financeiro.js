@@ -270,8 +270,10 @@
   }
 
   // novo lançamento ou edição; parcelas e repetição mensal criam vários lançamentos do mesmo grupo
-  function formulario(tipo, f) {
-    f = f || null; tipo = f ? f.tipo : tipo;
+  // abre um lançamento (novo, já com a cliente, ou um existente) de qualquer tela
+  P.lancamento = function (id, pre) { var f = id && P.item('financeiro', id); formulario(f ? null : 'Entrada', f || null, pre); };
+  function formulario(tipo, f, pre) {
+    f = f || null; tipo = f ? f.tipo : tipo; var cliPre = f ? f.clienteId : (pre && pre.clienteId) || '';
     var ent = tipo === 'Entrada', h = P.hoje(), clientes = P.lista('clientes').sort(function (a, b) { return a.nome.localeCompare(b.nome); });
     var parceiras = P.equipe().filter(function (m) { return m.papel === 'parceira'; });
     var j = P.janela({ titulo: (f ? 'Editar ' : 'Nova ') + (ent ? 'entrada' : 'saída'), html: '<form class="grade-form" novalidate>' +
@@ -281,7 +283,7 @@
       '<label class="campo"><span>' + (ent ? 'Data / vencimento' : 'Vencimento') + '</span><input name="vencimento" type="date" required value="' + esc(f ? f.vencimento || f.data : h) + '"></label>' +
       '<label class="campo"><span>Situação</span><select name="status"><option value="Pago"' + (f && f.status === 'Pago' || !f ? ' selected' : '') + '>' + (ent ? 'Já recebido' : 'Já pago') + '</option><option value="Pendente"' + (f && f.status === 'Pendente' ? ' selected' : '') + '>' + (ent ? 'A receber' : 'A pagar') + '</option></select></label>' +
       '<label class="campo"><span>Forma</span><select name="forma"><option value="">—</option>' + FORMAS.map(function (x) { return '<option' + (f && f.forma === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
-      (ent ? '<div class="campo"><label for="fin-cliente">Cliente</label><div style="display:flex;gap:6px"><select id="fin-cliente" name="clienteId" style="flex:1;min-width:0"><option value="">— nenhuma —</option>' + clientes.map(function (c) { return '<option value="' + esc(c.id) + '"' + (f && f.clienteId === c.id ? ' selected' : '') + '>' + esc(c.nome) + '</option>'; }).join('') + '</select><button type="button" class="bt bt--contorno bt--pequeno" data-nova-cliente>+ Nova cliente</button></div></div>' : '') +
+      (ent ? '<div class="campo"><label for="fin-cliente">Cliente</label><div style="display:flex;gap:6px"><select id="fin-cliente" name="clienteId" style="flex:1;min-width:0"><option value="">— nenhuma —</option>' + clientes.map(function (c) { return '<option value="' + esc(c.id) + '"' + (cliPre && cliPre === c.id ? ' selected' : '') + '>' + esc(c.nome) + '</option>'; }).join('') + '</select><button type="button" class="bt bt--contorno bt--pequeno" data-nova-cliente>+ Nova cliente</button></div></div>' : '') +
       (parceiras.length ? '<label class="campo"><span>' + (ent ? 'Atendido por (comissão)' : 'Parceira (repasse)') + '</span><select name="profissional"><option value="">— a clínica —</option>' + parceiras.map(function (m) { return '<option value="' + esc(m.email) + '"' + (f && f.profissional === m.email ? ' selected' : '') + '>' + esc(m.nome) + (ent ? ' (' + m.comissaoPct + '%)' : '') + '</option>'; }).join('') + '</select></label>' : '') +
       (f ? '' : '<label class="campo"><span>Repetir</span><select name="repetir"><option value="1">Não (uma vez)</option>' + [2, 3, 4, 5, 6, 10, 12].map(function (n) { return '<option value="p' + n + '">Parcelar em ' + n + 'x (mensal)</option>'; }).join('') + [3, 6, 12].map(function (n) { return '<option value="r' + n + '">Repetir todo mês por ' + n + ' meses</option>'; }).join('') + '</select></label>') +
       '<label class="campo inteiro"><span>Observação</span><input name="observacao" maxlength="500" value="' + esc(f ? f.observacao || '' : '') + '"></label>' +

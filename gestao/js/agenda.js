@@ -102,7 +102,7 @@
       '<div class="botoes" style="justify-content:flex-start">' + bt.join('') + '</div>' +
       '<div class="botoes" style="justify-content:flex-start">' +
         (a.telefone ? '<a class="bt bt--link" target="_blank" rel="noopener" href="' + esc(P.whats(a.telefone, P.textoLembrete(a))) + '">Lembrar pelo WhatsApp</a>' : '') +
-        (a.clienteId && P.item('clientes', a.clienteId) ? '<a class="bt bt--link" href="#clientes/' + encodeURIComponent(a.clienteId) + '">Ver ficha da cliente</a>' : '') +
+        (a.clienteId && P.item('clientes', a.clienteId) ? '<a class="bt bt--link" href="#clientes/' + encodeURIComponent(a.clienteId) + '">Página da cliente</a><a class="bt bt--link" href="#clientes/' + encodeURIComponent(a.clienteId) + '/prontuario">Prontuário</a>' : '') +
         (['Pendente', 'Aguardando sinal', 'Confirmado'].indexOf(a.status) >= 0 && a.data >= P.hoje() ? (a.email ? '<button type="button" class="bt bt--link" data-anam="email">Pré-anamnese por e-mail</button>' : '') + '<button type="button" class="bt bt--link" data-anam="whats">Pré-anamnese pelo WhatsApp</button>' : '') +
       '</div>' });
     P.$$('[data-anam]', j.el).forEach(function (b) { b.addEventListener('click', function () { j.fechar(); P.preAnamnese(id, b.getAttribute('data-anam') === 'email'); }); });

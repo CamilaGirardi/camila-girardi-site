@@ -97,64 +97,106 @@
       }).join('') : '<p class="vazio">' + (P.lista('clientes').length ? 'Nenhuma cliente com esse filtro.' : 'Nenhuma cliente cadastrada ainda. Os pedidos do site entram aqui sozinhos.') + '</p>');
   }
 
-  function ficha() {
+  // ------------------------------------------------------------ página da cliente (tudo dela, por abas)
+  function idade(n) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(n || '')) return '';
+    var h = P.hoje(), a = Number(h.slice(0, 4)) - Number(n.slice(0, 4)); if (h.slice(5) < n.slice(5)) a--;
+    return a > 0 && a < 120 ? a + ' anos' : '';
+  }
+  function hojeDela(i) { var h = P.hoje(); return i.ags.filter(function (a) { return a.data === h && ['Confirmado', 'Pendente', 'Aguardando sinal'].indexOf(a.status) >= 0; })[0]; }
+  function bloco(rot, val, extra) { return '<div class="bloco"><span>' + rot + '</span><strong>' + val + '</strong>' + (extra || '') + '</div>'; }
+  function linhaAg(a, comAtender) {
+    var acoes = '';
+    if (comAtender && ['Confirmado', 'Pendente', 'Aguardando sinal'].indexOf(a.status) >= 0 && a.data <= P.somarDias(P.hoje(), 1)) acoes += '<a class="bt bt--pequeno" href="#atendimento/' + encodeURIComponent(a.id) + '">Atender</a>';
+    acoes += '<button class="bt bt--link" data-ag="' + esc(a.id) + '">Abrir</button>';
+    return '<div><b style="min-width:92px">' + P.br(a.data) + '</b><span style="flex:1 1 160px;min-width:0">' + esc(a.procedimento) + ' · ' + esc(a.hora) +
+      (a.profissional && P.equipe().length > 1 ? '<br><span class="suave pequeno">com ' + esc(P.primeiroNome(P.nomeMembro(a.profissional))) + '</span>' : '') + '</span>' + P.selo(a.status) + acoes + '</div>';
+  }
+  function prontuarioItem(a) {
+    var pts = 0; try { pts = JSON.parse(a.mapa || '[]').length; } catch (e) { pts = 0; }
+    var reg = P.regioesResumo(a.regioes, a.materiais), pode = P.admin() || a.profissional === (P.sessao() || {}).email;
+    return '<article class="pront" data-pront="' + esc(a.id) + '"><div class="pront-cab"><div><h3>' + P.br(a.data) + ' · ' + esc(a.procedimento) + '</h3><span class="suave pequeno">' + esc(a.hora) +
+      (a.profissional ? ' · ' + esc(P.nomeMembro(a.profissional)) : '') + (a.pacoteId ? ' · sessão de pacote' : '') + '</span></div>' +
+      '<div class="selos">' + (a.termoEm || a.assinatura ? '<span class="selo selo--verde">Termo assinado</span>' : '<span class="selo selo--cinza">Sem termo</span>') + (pts ? '<span class="selo">' + pts + ' ponto(s) no mapa</span>' : '') + '</div></div>' +
+      (a.notas ? '<p class="pront-notas">' + esc(a.notas) + '</p>' : '') +
+      (reg || '<p class="suave pequeno" style="margin:6px 0 0">Sem aplicação por região anotada.</p>') +
+      '<div class="botoes nao-imprimir" style="justify-content:flex-start;margin-top:8px">' + (pode ? '<button type="button" class="bt bt--contorno bt--pequeno" data-regioes-pront="' + esc(a.id) + '">' + (P.regioesTem(a.regioes) ? 'Corrigir' : 'Preencher') + ' aplicação por região</button>' : '') +
+      '<button type="button" class="bt bt--link" data-ag="' + esc(a.id) + '">Abrir atendimento</button></div></article>';
+  }
+  function pagina() {
     var c = atual && P.item('clientes', atual);
-    if (!c) return '<div class="cartao"><p class="vazio">Escolha uma cliente na lista para ver a ficha.</p></div>';
-    var i = info(c);
-    var adm = P.admin(), pcs = P.lista('pacotes').filter(function (k) { return k.clienteId === c.id; });
-    var abas = [['resumo', 'Resumo'], ['atendimentos', 'Atendimentos (' + i.ags.length + ')'], ['pacotes', 'Pacotes' + (pcs.length ? ' (' + pcs.length + ')' : '')]].concat(adm ? [['financeiro', 'Financeiro']] : [])
-      .concat([['saude', 'Saúde e anamnese'], ['fotos', 'Fotos'], ['documentos', 'Documentos']]).concat(adm ? [['historico', 'Histórico'], ['notas', 'Anotações']] : []);
+    if (!c) return '<div class="cartao"><p class="vazio">Cliente não encontrada.</p><a href="#clientes">Voltar à lista</a></div>';
+    var i = info(c), adm = P.admin(), h = P.hoje(), hj = hojeDela(i);
+    var pcs = P.lista('pacotes').filter(function (k) { return k.clienteId === c.id; });
+    var orcs = P.lista('orcamentos').filter(function (o) { return o.clienteId === c.id; }).sort(function (a, b) { return String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')); });
+    var futuros = i.ags.filter(function (a) { return a.data >= h && a.status !== 'Realizado' && a.status !== 'Faltou' && a.status !== 'Cancelado' && a.status !== 'Recusado'; });
+    var passados = i.ags.filter(function (a) { return futuros.indexOf(a) < 0; }).slice().reverse();
+    var abas = [['resumo', 'Resumo'], ['agenda', 'Agenda (' + futuros.length + ')'], ['prontuario', 'Prontuário (' + i.feitos.length + ')'], ['saude', 'Saúde e anamnese']]
+      .concat(adm ? [['financeiro', 'Financeiro']] : []).concat([['fotos', 'Fotos'], ['documentos', 'Documentos']]).concat(adm ? [['historico', 'Histórico']] : []);
     if (!abas.some(function (a) { return a[0] === aba; })) aba = 'resumo';
     var quem = c.indicadoPor && P.lista('clientes').filter(function (x) { return x.id.toUpperCase() === String(c.indicadoPor).toUpperCase() || (x.codigo && x.codigo.toUpperCase() === String(c.indicadoPor).toUpperCase()); })[0];
     var indicou = c.codigo ? P.lista('clientes').filter(function (x) { return x.indicadoPor && String(x.indicadoPor).toUpperCase() === c.codigo.toUpperCase(); }) : [];
     var corpo = '';
-    if (aba === 'resumo') corpo = '<div class="blocos">' +
-      '<div class="bloco"><span>Atendimentos realizados</span><strong>' + i.feitos.length + '</strong></div>' +
-      (adm ? '<div class="bloco"><span>Total pago</span><strong>' + P.moeda(i.gasto) + '</strong></div>' : '') +
-      '<div class="bloco"><span>Último atendimento</span><strong>' + (i.ult ? P.br(i.ult.data) + '</strong><span>' + esc(i.ult.procedimento) + '</span>' : '—</strong>') + '</div>' +
-      '<div class="bloco"><span>Próximo horário</span><strong>' + (i.prox ? P.br(i.prox.data) + ' · ' + esc(i.prox.hora) + '</strong><span>' + esc(i.prox.procedimento) + '</span>' : '—</strong>') + '</div>' +
-      '<div class="bloco"><span>Faltas</span><strong>' + i.faltas + '</strong></div>' +
-      (adm ? '<div class="bloco"><span>Em aberto</span><strong>' + P.moeda(i.aberto) + '</strong></div>' : '') + '</div>' +
-      (adm ? '<div class="blocos" style="margin-top:12px"><div class="bloco"><span>Código de indicação</span><strong>' + (c.codigo ? esc(c.codigo) + '</strong><span>' + indicou.length + ' indicada(s)</span>' : '—</strong><button class="bt bt--link" data-gerar-codigo style="padding:0;min-height:32px">Gerar código</button>') + '</div>' +
-        '<div class="bloco"><span>Quem indicou</span><strong style="font-weight:500">' + (quem ? '<a href="#clientes/' + esc(quem.id) + '">' + esc(quem.nome) + '</a>' : '—') + '</strong></div>' +
-        '<div class="bloco"><span>Crédito</span><strong>' + P.moeda(c.credito) + '</strong></div></div>' : '') +
-      '<div class="blocos" style="margin-top:12px">' + [['CPF', c.cpf], ['Nascimento', P.br(c.nascimento)], ['E-mail', c.email], ['Endereço', c.endereco], ['Interesse', c.interesses], ['Como conheceu', c.indicacao || c.origem]].map(function (x) {
-        return '<div class="bloco"><span>' + x[0] + '</span><strong style="font-weight:500;overflow-wrap:anywhere">' + esc(x[1] || '—') + '</strong></div>';
-      }).join('') + '</div>';
-    else if (aba === 'atendimentos') corpo = i.ags.length ? '<div class="lista-linhas">' + i.ags.slice().reverse().map(function (a) {
-      return '<div><b style="min-width:92px">' + P.br(a.data) + '</b><span style="flex:1 1 160px">' + esc(a.procedimento) + ' · ' + esc(a.hora) + '</span>' + P.selo(a.status) + '<button class="bt bt--link" data-ag="' + esc(a.id) + '">Abrir</button>' +
-        (P.regioesTem(a.regioes) ? '<span class="suave pequeno" style="flex:1 1 100%;padding-left:100px">' + esc(P.regioesLinha(a.regioes)) + '</span>' : '') + '</div>';
-    }).join('') + '</div>' : '<p class="vazio">Nenhum atendimento ainda.</p>';
-    else if (aba === 'financeiro') corpo = i.fin.length ? '<div class="lista-linhas">' + i.fin.sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); }).map(function (f) {
-      return '<div><b style="min-width:92px">' + P.br(f.data) + '</b><span style="flex:1 1 160px">' + esc(f.descricao) + '</span>' + (f.status === 'Pago' ? '<span class="selo selo--verde">Pago</span>' : P.vencido(f) ? '<span class="selo selo--vermelho">Vencido</span>' : '<span class="selo selo--amarelo">A receber</span>') + '<b>' + P.moeda(f.valor) + '</b></div>';
-    }).join('') + '</div>' : '<p class="vazio">Nenhum lançamento ligado a esta cliente.</p>';
-    else if (aba === 'saude') corpo = saudeHtml(c);
-    else if (aba === 'pacotes') corpo = (pcs.length ? '<div class="lista-linhas">' + pcs.map(function (k) {
-      var u = P.sessoesUsadas(k.id), tot = Number(k.sessoes), venc = k.validade && k.validade < P.hoje();
-      return '<div><span style="flex:1 1 180px;min-width:0"><b>' + esc(k.procedimento) + '</b><br><span class="suave pequeno">' + u + ' de ' + tot + ' sessões' + (k.validade ? ' · válido até ' + P.br(k.validade) : '') + '</span>' +
-        '<span class="progresso" style="display:block;margin-top:6px"><i style="width:' + Math.min(100, Math.round(u / tot * 100)) + '%"></i></span></span>' +
-        (u >= tot ? '<span class="selo selo--cinza">Concluído</span>' : venc ? '<span class="selo selo--vermelho">Vencido</span>' : tot - u <= 1 ? '<span class="selo selo--amarelo">Falta ' + (tot - u) + '</span>' : '<span class="selo selo--verde">Ativo</span>') +
-        (adm ? '<button class="bt bt--link" data-contrato="' + esc(k.id) + '">Contrato</button>' : '') + '</div>';
-    }).join('') + '</div>' : '<p class="vazio">Nenhum pacote.</p>') + (adm ? '<div class="botoes" style="margin-top:12px"><button class="bt" data-novo-pacote>+ Novo pacote</button></div>' : '');
-    else if (aba === 'documentos') {
-      var recibos = adm ? i.fin.filter(function (f) { return f.status === 'Pago'; }) : [];
-      corpo = '<div class="filtros">' + [['consentimento', 'Termo de consentimento'], ['contrato', 'Contrato de pacote'], ['imagem', 'Uso de imagem'], ['anamnese', 'Ficha de anamnese']].concat(adm ? [['recibo', 'Recibo']] : [])
-        .map(function (d) { return '<button type="button" class="bt bt--contorno bt--pequeno" data-doc="' + d[0] + '">' + d[1] + '</button>'; }).join('') + '</div>' +
-        (adm ? '<h3 style="font-size:.95rem;margin:18px 0 6px">Recibos</h3>' + (recibos.length ? '<div class="lista-linhas">' + recibos.map(function (f) {
-          return '<div><b style="min-width:92px">' + P.br(f.pagoEm || f.data) + '</b><span style="flex:1 1 160px">' + esc(f.descricao) + ' · ' + P.moeda(f.valor) + '</span>' + (f.reciboEm ? '<span class="selo selo--verde">Enviado ' + P.brCurta(f.reciboEm) + '</span>' : '') + '<button class="bt bt--link" data-recibo="' + esc(f.id) + '">Abrir</button></div>';
-        }).join('') + '</div>' : '<p class="vazio">Nenhum pagamento recebido.</p>') : '');
+    if (aba === 'resumo') {
+      var ativos = pcs.filter(function (k) { return P.sessoesUsadas(k.id) < Number(k.sessoes) && (!k.validade || k.validade >= h); });
+      var orcAbertos = orcs.filter(function (o) { return o.status === 'Enviado' || o.status === 'Rascunho' || (o.status === 'Aceito' && !o.pacotes); });
+      corpo = '<div class="resumo-cli">' +
+        '<section class="cartao-claro"><h3>Próximo horário</h3>' + (i.prox ? '<p class="destaque">' + P.SEMANA[P.dataDe(i.prox.data).getDay()] + ', ' + P.br(i.prox.data) + ' às ' + esc(i.prox.hora) + '</p><p class="suave" style="margin:0">' + esc(i.prox.procedimento) + ' · ' + P.selo(i.prox.status) + '</p>' +
+          '<div class="botoes" style="justify-content:flex-start;margin-top:8px">' + (i.prox.data <= P.somarDias(h, 1) ? '<a class="bt bt--pequeno" href="#atendimento/' + encodeURIComponent(i.prox.id) + '">Atender</a>' : '') + '<button class="bt bt--contorno bt--pequeno" data-ag="' + esc(i.prox.id) + '">Abrir</button></div>' :
+          '<p class="vazio">Nenhum horário marcado.</p>' + (adm ? '<button class="bt bt--pequeno" data-agendar>Agendar</button>' : '')) + '</section>' +
+        '<section class="cartao-claro"><h3>Último atendimento</h3>' + (i.ult ? '<p class="destaque">' + P.br(i.ult.data) + ' · ' + esc(i.ult.procedimento) + '</p>' + (i.ult.notas ? '<p class="pequeno" style="margin:4px 0 0">' + esc(i.ult.notas) + '</p>' : '') +
+          (P.regioesTem(i.ult.regioes) ? '<p class="pequeno suave" style="margin:4px 0 0">' + esc(P.regioesLinha(i.ult.regioes)) + '</p>' : '') + '<button class="bt bt--link" data-ir-aba="prontuario" style="padding:0">Ver prontuário completo</button>' : '<p class="vazio">Ainda não foi atendida.</p>') + '</section>' +
+        '</div>' +
+        '<div class="blocos">' + bloco('Atendimentos', i.feitos.length) + bloco('Faltas', i.faltas) + (adm ? bloco('Total pago', P.moeda(i.gasto)) + bloco('Em aberto', P.moeda(i.aberto), i.vencido ? '<span class="selo selo--vermelho">vencido ' + P.moeda(i.vencido) + '</span>' : '') + bloco('Crédito', P.moeda(c.credito)) : '') + '</div>' +
+        (ativos.length ? '<h3 class="sub">Pacotes ativos</h3><div class="lista-linhas">' + ativos.map(function (k) { var u = P.sessoesUsadas(k.id); return '<div><span style="flex:1 1 180px"><b>' + esc(k.procedimento) + '</b> · ' + u + ' de ' + k.sessoes + ' sessões' + (k.validade ? ' · até ' + P.br(k.validade) : '') + '</span><span class="progresso" style="flex:0 0 100px"><i style="width:' + Math.min(100, Math.round(u / Number(k.sessoes) * 100)) + '%"></i></span></div>'; }).join('') + '</div>' : '') +
+        (adm && orcAbertos.length ? '<h3 class="sub">Orçamentos em aberto</h3><div class="lista-linhas">' + orcAbertos.map(function (o) { return '<div><span style="flex:1 1 180px">' + P.moeda(o.total) + (o.validade ? ' · válido até ' + P.br(o.validade) : '') + '</span><span class="selo">' + esc(o.status === 'Aceito' ? 'Aceito — virar pacote' : o.status) + '</span><button class="bt bt--link" data-orc="' + esc(o.id) + '">Abrir</button></div>'; }).join('') + '</div>' : '') +
+        '<h3 class="sub">Anotações sobre ela</h3><form data-notas class="grade-form"><label class="campo inteiro"><span class="visually-hidden">Anotações (só a equipe vê)</span><textarea name="notas" maxlength="2000" placeholder="Preferências, combinados, observações… (só a equipe vê)">' + esc(c.notas || '') + '</textarea></label><div class="botoes inteiro"><button class="bt bt--contorno bt--pequeno" type="submit">Salvar anotações</button></div></form>' +
+        '<h3 class="sub">Cadastro</h3><div class="blocos">' + [['CPF', c.cpf], ['Nascimento', c.nascimento ? P.br(c.nascimento) + (idade(c.nascimento) ? ' (' + idade(c.nascimento) + ')' : '') : ''], ['E-mail', c.email], ['Endereço', c.endereco], ['Interesse', c.interesses], ['Como conheceu', c.indicacao || c.origem]].map(function (x) {
+          return '<div class="bloco"><span>' + x[0] + '</span><strong style="font-weight:500;overflow-wrap:anywhere">' + esc(x[1] || '—') + '</strong></div>';
+        }).join('') +
+        (adm ? '<div class="bloco"><span>Código de indicação</span><strong>' + (c.codigo ? esc(c.codigo) + '</strong><span>' + indicou.length + ' indicada(s)</span>' : '—</strong><button class="bt bt--link" data-gerar-codigo style="padding:0;min-height:32px">Gerar código</button>') + '</div>' +
+          '<div class="bloco"><span>Quem indicou</span><strong style="font-weight:500">' + (quem ? '<a href="#clientes/' + esc(quem.id) + '">' + esc(quem.nome) + '</a>' : '—') + '</strong></div>' : '') + '</div>' +
+        (adm ? '<div class="botoes" style="justify-content:flex-start"><button class="bt bt--contorno bt--pequeno" data-editar>Editar cadastro</button></div>' : '');
+    } else if (aba === 'agenda') {
+      corpo = '<div class="botoes" style="justify-content:flex-start;margin-bottom:8px">' + (adm ? '<button class="bt bt--pequeno" data-agendar>+ Agendar</button>' : '') + '</div>' +
+        '<h3 class="sub" style="margin-top:0">Próximos</h3>' + (futuros.length ? '<div class="lista-linhas">' + futuros.map(function (a) { return linhaAg(a, true); }).join('') + '</div>' : '<p class="vazio">Nada marcado.</p>') +
+        '<h3 class="sub">Anteriores</h3>' + (passados.length ? '<div class="lista-linhas">' + passados.map(function (a) { return linhaAg(a, false); }).join('') + '</div>' : '<p class="vazio">Nenhum.</p>');
+    } else if (aba === 'prontuario') {
+      corpo = '<div class="pront-topo"><p class="suave pequeno" style="margin:0">Todos os atendimentos realizados, do mais recente ao mais antigo: anotações, aplicação por região, produtos e lotes, termo.</p>' +
+        (i.feitos.length ? '<button type="button" class="bt bt--contorno bt--pequeno nao-imprimir" data-imprimir-pront>Imprimir prontuário</button>' : '') + '</div>' +
+        '<div class="so-impressao"><h2>Prontuário — ' + esc(c.nome) + '</h2><p>' + esc([c.cpf && 'CPF ' + c.cpf, c.nascimento && 'nascimento ' + P.br(c.nascimento), P.telefoneBr(c.telefone)].filter(Boolean).join(' · ')) + '</p></div>' +
+        (i.feitos.length ? i.feitos.slice().reverse().map(prontuarioItem).join('') : '<p class="vazio">Nenhum atendimento realizado ainda.</p>') +
+        '<div class="so-impressao rel-assina" style="margin-top:28px"><p>______________________________________<br>Camila Girardi — COREN-PR 499884</p><p class="pequeno">Impresso em ' + P.br(h) + '.</p></div>';
+    } else if (aba === 'financeiro') {
+      var recibos = i.fin.filter(function (f) { return f.status === 'Pago'; });
+      corpo = '<div class="botoes" style="justify-content:flex-start;margin-bottom:8px"><button class="bt bt--pequeno" data-lancar>+ Lançamento</button>' + (P.novoOrcamento ? '<button class="bt bt--contorno bt--pequeno" data-orcar>+ Orçamento</button>' : '') + '<button class="bt bt--contorno bt--pequeno" data-novo-pacote>+ Pacote</button></div>' +
+        '<div class="blocos">' + bloco('Total pago', P.moeda(i.gasto)) + bloco('Em aberto', P.moeda(i.aberto)) + bloco('Vencido', P.moeda(i.vencido)) + bloco('Crédito', P.moeda(c.credito)) + '</div>' +
+        '<h3 class="sub">Lançamentos</h3>' + (i.fin.length ? '<div class="lista-linhas">' + i.fin.slice().sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); }).map(function (f) {
+          return '<div><b style="min-width:92px">' + P.br(f.data) + '</b><span style="flex:1 1 160px">' + esc(f.descricao) + (f.forma ? ' · ' + esc(f.forma) : '') + '</span>' + (f.status === 'Pago' ? '<span class="selo selo--verde">Pago</span>' : P.vencido(f) ? '<span class="selo selo--vermelho">Vencido</span>' : '<span class="selo selo--amarelo">A receber</span>') + '<b>' + P.moeda(f.valor) + '</b><button class="bt bt--link" data-lanc="' + esc(f.id) + '">Abrir</button>' + (f.status === 'Pago' ? '<button class="bt bt--link" data-recibo="' + esc(f.id) + '">Recibo</button>' : '') + '</div>';
+        }).join('') + '</div>' : '<p class="vazio">Nenhum lançamento ligado a ela.</p>') +
+        '<h3 class="sub">Pacotes</h3>' + (pcs.length ? '<div class="lista-linhas">' + pcs.map(function (k) {
+          var u = P.sessoesUsadas(k.id), tot = Number(k.sessoes), venc = k.validade && k.validade < h;
+          return '<div><span style="flex:1 1 180px;min-width:0"><b>' + esc(k.procedimento) + '</b><br><span class="suave pequeno">' + u + ' de ' + tot + ' sessões' + (k.validade ? ' · válido até ' + P.br(k.validade) : '') + '</span></span>' +
+            (u >= tot ? '<span class="selo selo--cinza">Concluído</span>' : venc ? '<span class="selo selo--vermelho">Vencido</span>' : '<span class="selo selo--verde">Ativo</span>') + '<button class="bt bt--link" data-contrato="' + esc(k.id) + '">Contrato</button></div>';
+        }).join('') + '</div>' : '<p class="vazio">Nenhum pacote.</p>') +
+        '<h3 class="sub">Orçamentos</h3>' + (orcs.length ? '<div class="lista-linhas">' + orcs.map(function (o) { return '<div><b style="min-width:92px">' + esc(String(o.criadoEm || '').slice(0, 10) ? P.br(String(o.criadoEm).slice(0, 10)) : '') + '</b><span style="flex:1 1 140px">' + P.moeda(o.total) + '</span><span class="selo">' + esc(o.status || 'Rascunho') + '</span><button class="bt bt--link" data-orc="' + esc(o.id) + '">Abrir</button></div>'; }).join('') + '</div>' : '<p class="vazio">Nenhum orçamento.</p>') +
+        (recibos.length ? '<p class="pequeno suave" style="margin:12px 0 0">Recibos: toque em “Recibo” no pagamento.</p>' : '');
     }
+    else if (aba === 'saude') corpo = saudeHtml(c);
+    else if (aba === 'documentos') corpo = '<div class="filtros">' + [['consentimento', 'Termo de consentimento'], ['contrato', 'Contrato de pacote'], ['imagem', 'Uso de imagem'], ['anamnese', 'Ficha de anamnese']].concat(adm ? [['recibo', 'Recibo']] : [])
+        .map(function (d) { return '<button type="button" class="bt bt--contorno bt--pequeno" data-doc="' + d[0] + '">' + d[1] + '</button>'; }).join('') + '</div>';
     else if (aba === 'historico') corpo = historicoHtml(c);
     else if (aba === 'fotos') corpo = '<p class="aviso-info" style="margin:0 0 8px">As fotos ficam numa pasta privada no Google Drive e cada abertura fica registrada (LGPD). Não ficam guardadas neste aparelho.</p><div data-galeria></div>';
-    else corpo = '<form data-notas class="grade-form"><label class="campo inteiro"><span>Anotações (só a equipe vê)</span><textarea name="notas" maxlength="2000" style="min-height:160px">' + esc(c.notas || '') + '</textarea></label><div class="botoes inteiro"><button class="bt" type="submit">Salvar anotações</button></div></form>';
-    return '<div class="cartao" style="display:flex;flex-direction:column;gap:16px">' +
-      '<button class="bt bt--link voltar-lista" data-voltar style="align-self:flex-start">‹ Voltar à lista</button>' +
-      '<div class="ficha-topo"><span class="iniciais" aria-hidden="true">' + esc(P.iniciais(c.nome)) + '</span><div class="nome"><h2>' + esc(c.nome) + '</h2><span class="suave pequeno">' + esc([P.telefoneBr(c.telefone), c.email].filter(Boolean).join(' · ') || 'sem contato') + '</span></div>' +
-      '<div class="acoes" style="display:flex;flex-wrap:wrap;gap:8px">' + (c.telefone ? '<a class="bt bt--contorno bt--pequeno" target="_blank" rel="noopener" href="' + esc(P.whats(c.telefone, 'Olá, ' + P.primeiroNome(c.nome) + '!')) + '">WhatsApp</a>' : '') +
-      (adm ? '<button class="bt bt--pequeno" data-agendar>Agendar</button>' + (P.novoOrcamento ? '<button class="bt bt--contorno bt--pequeno" type="button" data-orcar>+ Orçamento</button>' : '') + '<button class="bt bt--contorno bt--pequeno" data-editar>Editar</button><button class="bt bt--link" data-excluir>Excluir</button>' : '') + '</div></div>' +
-      (saude && saude.id === c.id && saude.alerta ? '<div class="alerta-saude" role="note"><b>Atenção à saúde:</b> ' + esc(saude.alerta) + '</div>' : '') +
-      '<div class="abas" role="tablist" aria-label="Partes da ficha">' + abas.map(function (a) { return '<button type="button" role="tab" data-aba="' + a[0] + '" aria-selected="' + (aba === a[0]) + '">' + a[1] + '</button>'; }).join('') + '</div>' +
-      '<div role="tabpanel">' + corpo + '</div></div>';
+    var mais = adm ? '<details class="mais-acoes"><summary class="bt bt--contorno bt--pequeno">Mais</summary><div class="mais-menu">' + (P.novoOrcamento ? '<button type="button" data-orcar>Novo orçamento</button>' : '') + '<button type="button" data-lancar>Novo lançamento</button><button type="button" data-novo-pacote>Novo pacote</button><button type="button" data-editar>Editar cadastro</button><button type="button" data-excluir>Excluir cadastro</button></div></details>' : '';
+    return '<div class="pagina-cli">' +
+      '<a class="bt bt--link voltar-cli nao-imprimir" href="#clientes">‹ Todas as clientes</a>' +
+      '<div class="cartao cli-topo"><div class="ficha-topo"><span class="iniciais" aria-hidden="true">' + esc(P.iniciais(c.nome)) + '</span><div class="nome"><h1>' + esc(c.nome) + '</h1><span class="suave pequeno">' + esc([idade(c.nascimento), P.telefoneBr(c.telefone), c.email].filter(Boolean).join(' · ') || 'sem contato') + '</span></div></div>' +
+      '<div class="acoes cli-acoes nao-imprimir">' + (hj ? '<a class="bt bt--verde" href="#atendimento/' + encodeURIComponent(hj.id) + '">Atender agora (' + esc(hj.hora) + ')</a>' : '') +
+        (c.telefone ? '<a class="bt bt--contorno bt--pequeno" target="_blank" rel="noopener" href="' + esc(P.whats(c.telefone, 'Olá, ' + P.primeiroNome(c.nome) + '!')) + '">WhatsApp</a>' : '') +
+        (adm ? '<button class="bt bt--pequeno" data-agendar>Agendar</button>' : '') + mais + '</div>' +
+      (saude && saude.id === c.id && saude.alerta ? '<div class="alerta-saude" role="note"><b>Atenção à saúde:</b> ' + esc(saude.alerta) + '</div>' : saude && saude.id === c.id ? '' : '<p class="pequeno nao-imprimir" style="margin:0"><button type="button" class="bt bt--link" data-abrir-saude style="padding:0;min-height:32px;white-space:normal;text-align:left">Ver alertas de saúde (alergias, medicamentos…)</button></p>') + '</div>' +
+      '<div class="cartao"><div class="abas" role="tablist" aria-label="Partes da ficha">' + abas.map(function (a) { return '<button type="button" role="tab" data-aba="' + a[0] + '" aria-selected="' + (aba === a[0]) + '">' + a[1] + '</button>'; }).join('') + '</div>' +
+      '<div role="tabpanel" class="cli-corpo">' + corpo + '</div></div></div>';
   }
 
   var ROTULOS = { alergias: 'Alergias', medicamentos: 'Medicamentos em uso', gestacao: 'Gestação / amamentação', pele: 'Pele e tratamentos anteriores', contraindicacoes: 'Contraindicações observadas', observacoes: 'Outras observações' };
@@ -261,15 +303,19 @@
   }
 
   function desenhar() {
-    var dentro = area.querySelector('.clientes'), rol = dentro ? dentro.querySelector('.lado [data-lista]').scrollTop : 0;
+    if (atual) {
+      area.innerHTML = pagina();
+      var gal = area.querySelector('[data-galeria]'); if (gal && P.galeriaFotos) P.galeriaFotos(gal, atual);
+      return;
+    }
+    var dentro = area.querySelector('[data-lista]'), rol = dentro ? dentro.scrollTop : 0;
     var ps = P.equipe().filter(function (m) { return m.papel === 'parceira'; });
     area.innerHTML = '<div class="cabeca"><h1>Clientes</h1><div class="acoes">' + (P.admin() ? '<button class="bt bt--contorno" data-importar-csv>Importar planilha</button><button class="bt" data-nova>+ Nova cliente</button>' : '') + '</div></div>' +
-      '<div class="clientes' + (atual ? ' com-ficha' : '') + '"><div class="lado"><label class="busca"><span class="visually-hidden">Buscar cliente</span><input type="search" data-busca placeholder="Buscar por nome, WhatsApp ou e-mail" value="' + esc(busca) + '"></label>' +
+      '<div class="clientes"><div class="lado"><label class="busca"><span class="visually-hidden">Buscar cliente</span><input type="search" data-busca placeholder="Buscar por nome, WhatsApp ou e-mail" value="' + esc(busca) + '"></label>' +
       '<div class="filtros" role="group" aria-label="Filtrar">' + FILTROS.map(function (f) { return '<button type="button" data-filtro="' + f[0] + '" aria-pressed="' + (filtro === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div>' +
       '<div class="filtros"><label class="visually-hidden" for="f-interesse">Área de interesse</label><select id="f-interesse" data-interesse style="min-height:36px;border-radius:10px"><option value="">Qualquer interesse</option>' + INTERESSES.map(function (x) { return '<option' + (x === interesse ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>' +
       (P.admin() && ps.length ? '<label class="visually-hidden" for="f-parceira">Atendidas por</label><select id="f-parceira" data-parceira style="min-height:36px;border-radius:10px"><option value="">Atendidas por qualquer uma</option>' + ps.map(function (m) { return '<option value="' + esc(m.email) + '"' + (m.email === parceira ? ' selected' : '') + '>Atendidas por ' + esc(m.nome) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
-      '<div data-lista style="display:flex;flex-direction:column;gap:10px">' + lista() + '</div></div><div class="ficha">' + ficha() + '</div></div>';
-    var gal = area.querySelector('[data-galeria]'); if (gal && P.galeriaFotos) P.galeriaFotos(gal, atual);
+      '<div data-lista class="lista-clientes">' + lista() + '</div></div></div>';
     area.querySelector('[data-lista]').scrollTop = rol;
   }
   function ligar() {
@@ -293,12 +339,21 @@
     area.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       var c = atual && P.item('clientes', atual);
+      var md = b.closest('details.mais-acoes'); if (md && !b.closest('summary')) md.open = false;
       if (b.hasAttribute('data-cli')) { P.ir('clientes/' + b.getAttribute('data-cli')); }
       else if (b.hasAttribute('data-filtro')) { filtro = b.getAttribute('data-filtro'); desenhar(); }
       else if (b.hasAttribute('data-nova')) P.novaCliente().then(function (n) { if (n) P.ir('clientes/' + n.id); });
       else if (b.hasAttribute('data-juntar')) juntar(repetidos()[+b.getAttribute('data-juntar')]);
-      else if (b.hasAttribute('data-aba')) { aba = b.getAttribute('data-aba'); desenhar(); var t = area.querySelector('[data-aba="' + aba + '"]'); if (t) t.focus(); }
-      else if (b.hasAttribute('data-voltar')) P.ir('clientes');
+      else if (b.hasAttribute('data-aba') || b.hasAttribute('data-ir-aba')) {
+        aba = b.getAttribute('data-aba') || b.getAttribute('data-ir-aba');
+        history.replaceState(null, '', '#clientes/' + encodeURIComponent(atual) + '/' + aba);
+        desenhar(); var t = area.querySelector('[data-aba="' + aba + '"]'); if (t) t.focus();
+      }
+      else if (b.hasAttribute('data-imprimir-pront')) window.print();
+      else if (b.hasAttribute('data-regioes-pront')) P.editarRegioes(b.getAttribute('data-regioes-pront'));
+      else if (b.hasAttribute('data-orc') && P.abrirOrcamento) P.abrirOrcamento(b.getAttribute('data-orc'));
+      else if (b.hasAttribute('data-lanc') && P.lancamento) P.lancamento(b.getAttribute('data-lanc'));
+      else if (c && b.hasAttribute('data-lancar') && P.lancamento) P.lancamento(null, { clienteId: c.id });
       else if (b.hasAttribute('data-ag')) P.abrirAgendamento(b.getAttribute('data-ag'));
       else if (b.hasAttribute('data-abrir-saude')) abrirSaude();
       else if (b.hasAttribute('data-importar-csv')) importar();
@@ -329,8 +384,9 @@
       var novo = args[0] || null;
       if (novo !== atual) { aba = 'resumo'; saude = null; hist = null; }
       atual = novo;
+      if (args[1]) aba = args[1];
       desenhar(); ligar();
-      if (atual && window.innerWidth < 900) area.querySelector('.ficha').scrollIntoView();
+      if (atual) window.scrollTo(0, 0);
     },
     atualizar: function () {
       // não atrapalha quem está digitando

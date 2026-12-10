@@ -49,14 +49,16 @@
     var al = saude && saude.id === a.clienteId ? saude : null;
     return '<div class="cabeca nao-imprimir"><div><h1>' + esc(a.nome) + '</h1><p class="suave" style="margin:4px 0 0">' + esc(a.procedimento) + ' · ' + P.br(a.data) + ' ' + esc(a.hora) + (a.pacoteId ? ' · sessão de pacote' : '') + '</p></div>' +
       '<div class="acoes"><button class="bt bt--contorno" data-tela-cheia>Tela cheia</button><a class="bt bt--contorno" href="#atendimento">Voltar</a></div></div>' +
-      (concluido ? '<div class="aviso-info"><b>Atendimento concluído.</b> ' + (a.concluidoEm ? 'Em ' + esc(a.concluidoEm) + '.' : '') + '</div>' : naFila ? '<div class="aviso">Conclusão guardada no aparelho: vai para o servidor assim que a internet voltar.</div>' : '') +
+      (concluido ? '<div class="aviso-info"><b>Atendimento concluído.</b> ' + (a.concluidoEm ? 'Em ' + esc(a.concluidoEm) + '.' : '') +
+        '<div class="botoes nao-imprimir" style="justify-content:flex-start;margin-top:8px">' + (adm ? '<button type="button" class="bt bt--pequeno" data-retorno>Agendar retorno</button>' : '') +
+        (a.clienteId ? '<a class="bt bt--contorno bt--pequeno" href="#clientes/' + encodeURIComponent(a.clienteId) + '/prontuario">Ver prontuário</a>' : '') + '<a class="bt bt--contorno bt--pequeno" href="#atendimento">Próxima cliente</a></div></div>' : naFila ? '<div class="aviso">Conclusão guardada no aparelho: vai para o servidor assim que a internet voltar.</div>' : '') +
       // alertas de saúde
       '<div class="cartao"><h2>Saúde e pré-anamnese</h2>' + (!al || al.carregando ? '<p class="suave pequeno">Carregando dados de saúde…</p>' : al.erro ? '<p class="aviso" style="margin:8px 0 0">' + esc(al.erro) + '</p>' :
         (al.alerta ? '<div class="alerta-saude" role="note" style="margin-top:8px"><b>Atenção:</b> ' + esc(al.alerta) + '</div>' : '<p class="suave pequeno">Nenhum alerta de saúde anotado.</p>') +
         (al.pre.length ? '<details style="margin-top:8px"' + (a.anamneseRevisada ? '' : ' open') + '><summary>Pré-anamnese enviada pela cliente (' + esc(al.pre[al.pre.length - 1].criadoEm) + ')' + (a.anamneseRevisada ? ' — revisada' : ' — aguardando revisão') + '</summary>' +
           Object.keys(al.pre[al.pre.length - 1].respostas || {}).map(function (k) { return '<div><b>' + esc(k) + ':</b> ' + esc(al.pre[al.pre.length - 1].respostas[k]) + '</div>'; }).join('') +
           (a.anamneseRevisada ? '' : '<button class="bt bt--contorno bt--pequeno" data-revisada style="margin-top:8px">Marcar como revisada</button>') + '</details>' : '<p class="suave pequeno">A cliente não enviou pré-anamnese.</p>')) +
-        '<p class="pequeno" style="margin:8px 0 0"><a href="#clientes/' + encodeURIComponent(a.clienteId) + '">Abrir a ficha completa</a></p></div>' +
+        '<p class="pequeno" style="margin:8px 0 0"><a href="#clientes/' + encodeURIComponent(a.clienteId) + '">Abrir a página dela</a> · <a href="#clientes/' + encodeURIComponent(a.clienteId) + '/prontuario">Prontuário</a></p></div>' +
       // histórico
       (ant.length ? '<div class="cartao"><h2>Atendimentos anteriores</h2><div class="lista-linhas">' + ant.map(function (x) { return '<div><b style="min-width:92px">' + P.br(x.data) + '</b><span style="flex:1 1 200px">' + esc(x.procedimento) + (x.notas ? ' — ' + esc(x.notas) : '') + '</span></div>'; }).join('') + '</div></div>' : '') +
       '<div class="colunas">' +
@@ -185,6 +187,7 @@
       else if (b.hasAttribute('data-tirar')) { rasc.materiais.splice(+b.getAttribute('data-tirar'), 1); guardar(); desenhar(); }
       else if (b.hasAttribute('data-ponto')) { var i = +b.getAttribute('data-ponto'); perguntarPonto(rasc.mapa[i], function (v) { if (v === null) rasc.mapa.splice(i, 1); else rasc.mapa[i].q = v; guardar(); desenhar(); }); }
       else if (b.hasAttribute('data-editar-regioes')) P.editarRegioes(atual);
+      else if (b.hasAttribute('data-retorno')) { var ar = P.item('agendamentos', atual); P.novoAgendamento({ clienteId: ar.clienteId, procedimentoId: ar.procedimentoId }); }
       else if (b.hasAttribute('data-revisada')) { var a = P.item('agendamentos', atual); P.salvar('agendamentos', Object.assign({}, a, { anamneseRevisada: P.agoraTxt() })); P.aviso('Pré-anamnese revisada.'); }
       else if (mapa) return;
     });

@@ -143,7 +143,7 @@ const brl = (v) => v < 0 ? '-' + brl(-v) : 'R$ ' + v.toFixed(2).replace('.', ','
     // ---------------------------------------------------------------- painel (computador)
     const ctx = await contexto(COMPUTADOR);
     pg = await abrir(ctx, '/gestao/');
-    verificar((await pg.textContent('.versao')).includes('V1.13'), 'versão V1.13 na entrada');
+    verificar((await pg.textContent('.versao')).includes('V1.14'), 'versão V1.14 na entrada');
     await entrar(pg, C);
     await pg.evaluate(() => window.CGP.carregarCatalogo());
 
@@ -192,8 +192,9 @@ const brl = (v) => v < 0 ? '-' + brl(-v) : 'R$ ' + v.toFixed(2).replace('.', ','
     await semToasts(pg);
 
     console.log('Orçamento: criar, enviar, aceite, virar pacote');
-    await ir(pg, 'clientes/CP9DEB01', '[data-orcar]');
-    await pg.click('[data-orcar]');
+    await ir(pg, 'clientes/CP9DEB01', '.mais-acoes');
+    await pg.click('.mais-acoes summary');
+    await pg.click('.mais-menu [data-orcar]');
     await pg.waitForSelector('.janela [data-item]');
     verificar(await pg.inputValue('.janela [name="clienteId"]') === 'CP9DEB01', 'pela ficha: orçamento já com a cliente');
     await pg.selectOption('.janela [data-item] [name="proc"]', 'microagulhamento');

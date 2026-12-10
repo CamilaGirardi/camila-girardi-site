@@ -125,11 +125,13 @@ const limpo = (t) => String(t).replace(/\s+/g, ' ');
     verificar(t.includes('Preenchimento') && t.includes('5,5 ml') && t.includes('42 U'), 'atendimento concluído mostra a tabela (somente leitura)');
 
     console.log('Prontuário (ficha da cliente)');
-    await ir(pg, 'clientes/CANA00001', '.ficha [data-aba="atendimentos"]');
-    await pg.click('.ficha [data-aba="atendimentos"]'); await espera(300);
-    const linha = limpo(await pg.textContent('.ficha [role="tabpanel"]'));
-    verificar(linha.includes('Têmpora 1 ml') && linha.includes('toxina 42 U'), 'lista de atendimentos mostra o resumo por região');
-    await pg.click('.ficha [data-ag="AHARMO001"]');
+    await ir(pg, 'clientes/CANA00001', '[data-aba="prontuario"]');
+    const resumo = limpo(await pg.textContent('[role="tabpanel"]'));
+    verificar(resumo.includes('Têmpora 1 ml') && resumo.includes('toxina 42 U'), 'resumo da cliente mostra o último atendimento por região');
+    await pg.click('[data-aba="prontuario"]'); await espera(300);
+    const linha = limpo(await pg.textContent('[role="tabpanel"]'));
+    verificar(linha.includes('Têmpora') && linha.includes('42 U') && linha.includes('UV-2231') && /termo/i.test(linha), 'prontuário mostra a tabela por região e o lote');
+    await pg.click('[data-pront="AHARMO001"] [data-ag="AHARMO001"]');
     await pg.waitForSelector('.janela .reg-resumo');
     const jan = limpo(await pg.textContent('.janela'));
     verificar(jan.includes('Rastreabilidade dos produtos') && jan.includes('UV-2231') && jan.includes('Mandíbula') && jan.includes('Botox'), 'atendimento aberto: tabela por região + lote usado');

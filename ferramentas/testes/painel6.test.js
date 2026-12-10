@@ -97,14 +97,14 @@ const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOSt
     let pg = await abrir(ctx, '/gestao/');
     await pg.waitForFunction(() => document.querySelector('form[data-etapa="senha"] [type=submit]').textContent.includes('e-mail'));
     verificar(!(await pg.isVisible('form[data-etapa="senha"] [name="senha"]')), 'a senha some da tela de entrada');
-    verificar((await pg.textContent('.versao')).includes('V1.13'), 'versão V1.13 na entrada');
+    verificar((await pg.textContent('.versao')).includes('V1.14'), 'versão V1.14 na entrada');
     await pg.fill('form[data-etapa="senha"] [name="email"]', 'estranha@example.com');
     await pg.click('form[data-etapa="senha"] [type="submit"]');
     await pg.waitForSelector('[data-erro]:not([hidden])');
     verificar((await pg.textContent('[data-erro]')).includes('não tem acesso'), 'e-mail de fora: mensagem clara');
     await pg.screenshot({ path: path.join(SAIDA, 'etapa6-entrada-computador.png') });
     await entrar(pg, C);
-    verificar((await pg.textContent('.menu .rodape')).includes('V1.13'), 'versão V1.13 no painel');
+    verificar((await pg.textContent('.menu .rodape')).includes('V1.14'), 'versão V1.14 no painel');
 
     console.log('Início: metas e alertas');
     await pg.waitForSelector('[role="progressbar"]');
@@ -219,12 +219,13 @@ const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOSt
 
     console.log('Clientes: filtros, abas novas');
     await ir(pg, 'clientes/' + ag.clienteId, '.ficha-topo');
-    for (const a of ['pacotes', 'documentos', 'historico']) {
+    for (const a of ['agenda', 'prontuario', 'financeiro', 'documentos', 'historico']) {
       await pg.click('[data-aba="' + a + '"]');
       if (a === 'historico') await pg.waitForFunction(() => /E-mails enviados/.test(document.querySelector('[role=tabpanel]').textContent));
       await conferir(pg, 'Clientes/' + a);
     }
     verificar((await pg.textContent('[role=tabpanel]')).includes('Recibo'), 'histórico da cliente mostra os e-mails');
+    await ir(pg, 'clientes', '[data-filtro="incompleto"]');
     await pg.click('[data-filtro="incompleto"]');
     await conferir(pg, 'Clientes/filtros');
     await pg.screenshot({ path: path.join(SAIDA, 'etapa6-clientes-computador.png'), fullPage: true });

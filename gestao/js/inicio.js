@@ -26,8 +26,8 @@
     return { hoje: hoje, pedidos: P.pedidosAbertos(), fat: fat, receber: receber };
   }
   function linhaAg(a) {
-    return '<div><b style="width:52px">' + esc(a.hora) + '</b><div style="flex:1 1 160px;min-width:0"><b>' + esc(a.nome) + '</b><br><span class="suave pequeno">' + esc(a.procedimento) + (a.data !== P.hoje() ? ' · ' + P.SEMANA[P.dataDe(a.data).getDay()] + ' ' + P.brCurta(a.data) : '') + '</span></div>' +
-      P.selo(a.status) + '<button class="bt bt--link" data-ag="' + esc(a.id) + '">Abrir</button></div>';
+    return '<div><b style="width:52px">' + esc(a.hora) + '</b><div style="flex:1 1 160px;min-width:0">' + (a.clienteId && P.item('clientes', a.clienteId) ? '<a class="nome-cli" href="#clientes/' + encodeURIComponent(a.clienteId) + '"><b>' + esc(a.nome) + '</b></a>' : '<b>' + esc(a.nome) + '</b>') + '<br><span class="suave pequeno">' + esc(a.procedimento) + (a.data !== P.hoje() ? ' · ' + P.SEMANA[P.dataDe(a.data).getDay()] + ' ' + P.brCurta(a.data) : '') + '</span></div>' +
+      P.selo(a.status) + (a.status === 'Confirmado' && a.data === P.hoje() ? '<a class="bt bt--pequeno" href="#atendimento/' + encodeURIComponent(a.id) + '">Atender</a>' : '') + '<button class="bt bt--link" data-ag="' + esc(a.id) + '">Abrir</button></div>';
   }
   function alertas() {
     var out = [], h = P.hoje(), fin = P.lista('financeiro');
