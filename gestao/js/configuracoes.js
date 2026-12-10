@@ -111,7 +111,7 @@
     j.el.querySelector('form').addEventListener('submit', function (e) {
       e.preventDefault();
       var d = P.dadosForm(e.target), er = j.el.querySelector('[data-erro]'), bt = e.target.querySelector('[type=submit]');
-      ['comissaoPct', 'taxaFixa'].forEach(function (k) { if (k in d) d[k] = Number(String(d[k]).replace(',', '.')) || 0; });
+      ['comissaoPct', 'taxaFixa'].forEach(function (k) { if (k in d) d[k] = (k === 'taxaFixa' ? P.lerDinheiro(d[k]) : Number(String(d[k]).replace(',', '.'))) || 0; });
       if (m.dona) { d.papel = 'admin'; d.ativo = 'Sim'; }
       bt.disabled = true;
       P.chamar('salvarMembro', { membro: d }).then(function (r) {
@@ -130,7 +130,7 @@
         '<label class="campo"><span>Descrição</span><input name="descricao" maxlength="80" value="' + esc(x.descricao || '') + '" placeholder="Ex.: Aluguel"></label>' +
         '<label class="campo"><span>Valor (R$)</span><input name="valor" inputmode="decimal" value="' + esc(x.valor ? String(x.valor).replace('.', ',') : '') + '"></label>' +
         '<label class="campo"><span>Dia do vencimento</span><input name="dia" inputmode="numeric" maxlength="2" value="' + esc(x.dia || '') + '"></label>' +
-        '<label class="campo"><span>Categoria</span><input name="categoria" maxlength="60" value="' + esc(x.categoria || 'Outras saídas') + '"></label>' +
+        '<label class="campo"><span>Categoria</span><select name="categoria">' + P.opcoesCategoria('Saída', x.categoria || 'Outras saídas') + '</select></label>' +
         '<button type="button" class="bt bt--link" data-tirar="' + i + '">Remover</button></div>';
     };
     return '<form class="cartao" data-form-despesas novalidate><p class="suave" style="margin-top:0">Contas que se repetem todo mês. Elas entram na previsão do Meu resultado e você lança todas de uma vez no Financeiro (botão “Despesas fixas do mês”).</p>' +
@@ -238,7 +238,7 @@
       e.preventDefault();
       var f = e.target, v = {};
       if (f.hasAttribute('data-form-config')) {
-        P.$$('input,textarea', f).forEach(function (i) { i.removeAttribute('aria-invalid'); var val = i.value.trim(); if (i.name === 'whatsapp') val = P.soDigitos(val); if (val !== valor(i.name)) v[i.name] = val; });
+        P.$$('input,textarea', f).forEach(function (i) { i.removeAttribute('aria-invalid'); var val = i.value.trim(); if (i.name === 'whatsapp') val = P.soDigitos(val); if (val && i.hasAttribute('data-dinheiro') && isFinite(P.lerDinheiro(val))) val = String(P.lerDinheiro(val)); if (val !== valor(i.name)) v[i.name] = val; });
         salvar(v, f);
       } else if (f.hasAttribute('data-form-msg')) {
         P.$$('input[type=checkbox]', f).forEach(function (i) { var val = i.checked ? 'Sim' : 'Não'; if (val !== valor(i.name)) v[i.name] = val; });
@@ -273,7 +273,7 @@
       '<label class="campo"><span>Descrição</span><input name="descricao" maxlength="80" placeholder="Ex.: Aluguel"></label>' +
       '<label class="campo"><span>Valor (R$)</span><input name="valor" inputmode="decimal"></label>' +
       '<label class="campo"><span>Dia do vencimento</span><input name="dia" inputmode="numeric" maxlength="2"></label>' +
-      '<label class="campo"><span>Categoria</span><input name="categoria" maxlength="60" value="Outras saídas"></label>' +
+      '<label class="campo"><span>Categoria</span><select name="categoria">' + P.opcoesCategoria('Saída', 'Outras saídas') + '</select></label>' +
       '<button type="button" class="bt bt--link" data-tirar="' + i + '">Remover</button></div>';
   }
   P.registrar('configuracoes', {

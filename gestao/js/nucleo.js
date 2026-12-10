@@ -192,6 +192,46 @@
       j.el.querySelector('[data-sim]').addEventListener('click', function () { j.fechar(); ok(true); });
     });
   };
+  // categorias do Financeiro (lista para escolher; "Outra…" deixa escrever)
+  P.CATEGORIAS = { Entrada: ['Atendimentos', 'Pacotes', 'Vale-presente', 'Produtos', 'Outras entradas'], 'Saída': ['Aluguel', 'Produtos e insumos', 'Equipamentos', 'Marketing', 'Impostos', 'Contas (luz, água, internet)', 'Cursos', 'Repasse parceira', 'Comissões', 'Retirada da dona', 'Poupança (reserva)', 'Outras saídas'] };
+  P.opcoesCategoria = function (tipo, atual, comOutra) {
+    var lst = (P.CATEGORIAS[tipo] || []).slice();
+    (P.lista ? P.lista('financeiro') : []).forEach(function (f) { if (f.tipo === tipo && f.categoria && lst.indexOf(f.categoria) < 0) lst.push(f.categoria); });
+    if (atual && lst.indexOf(atual) < 0) lst.push(atual);
+    return lst.map(function (c) { return '<option' + (c === atual ? ' selected' : '') + '>' + P.esc(c) + '</option>'; }).join('') + (comOutra ? '<option value="__outra">Outra… (escrever)</option>' : '');
+  };
+
+  // valores em R$: campo com "R$" na frente e o número em formato de dinheiro (1.500,00)
+  P.lerDinheiro = function (v) {
+    var s = String(v == null ? '' : v).replace(/[^\d,.-]/g, '');
+    if (!s) return NaN;
+    if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/\.(?=\d{3}(\D|$))/g, '');
+    return Number(s);
+  };
+  P.dinheiroTxt = function (n) {
+    var c = Math.round(Math.abs(n) * 100), i = String(Math.floor(c / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (n < 0 ? '-' : '') + i + ',' + P.dois(c % 100);
+  };
+  function ehDinheiro(el) {
+    if (!el || el.tagName !== 'INPUT' || el.getAttribute('inputmode') !== 'decimal') return false;
+    var c = el.closest('.campo'), sp = c && c.querySelector('span');
+    return !!(sp && /R\$/.test(sp.textContent));
+  }
+  P.formatarDinheiro = function (el) {
+    if (!el || !el.value.trim()) return;
+    var n = P.lerDinheiro(el.value); if (isFinite(n)) el.value = P.dinheiroTxt(n);
+  };
+  function prepararDinheiro(raiz) {
+    P.$$('input[inputmode="decimal"]:not([data-dinheiro])', raiz).forEach(function (el) {
+      if (!ehDinheiro(el)) return;
+      el.setAttribute('data-dinheiro', '');
+      var w = document.createElement('span'); w.className = 'dinheiro'; el.parentNode.insertBefore(w, el); w.appendChild(el);
+      P.formatarDinheiro(el);
+    });
+  }
+  document.addEventListener('focusout', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-dinheiro')) P.formatarDinheiro(e.target); }, true);
+  new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) prepararDinheiro(n); }); }); }).observe(document.documentElement, { childList: true, subtree: true });
+
   P.dadosForm = function (form) { var o = {}; new FormData(form).forEach(function (v, k) { o[k] = typeof v === 'string' ? v.trim() : v; }); return o; };
 
   // ---------------------------------------------------------------- clientes (usado por vários módulos)

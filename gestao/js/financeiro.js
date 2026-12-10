@@ -5,7 +5,7 @@
   var P = window.CGP, esc = P.esc;
   var area = null, aba = 'resultado', mes = null, per = 'dia', ref = null, cxDia = null;
   var ABAS = [['resultado', 'Lucro e divisão'], ['caixa', 'Caixa do dia'], ['lancamentos', 'Lançamentos'], ['receber', 'A receber'], ['pagar', 'A pagar'], ['fluxo', 'Fluxo de caixa'], ['clientes', 'Por cliente'], ['categorias', 'Categorias']];
-  var CAT = { Entrada: ['Atendimentos', 'Pacotes', 'Vale-presente', 'Produtos', 'Outras entradas'], 'Saída': ['Aluguel', 'Produtos e insumos', 'Equipamentos', 'Marketing', 'Impostos', 'Contas (luz, água, internet)', 'Cursos', 'Repasse parceira', 'Comissões', 'Retirada da dona', 'Poupança (reserva)', 'Outras saídas'] };
+  var CAT = P.CATEGORIAS;
   // custo = o que o atendimento consome; destino = para onde vai o lucro (não diminui o lucro)
   var CUSTOS = ['produtos e insumos', 'repasse parceira', 'comissoes', 'insumos', 'produtos'];
   var POUPANCA = 'Poupança (reserva)', PCT_POUPANCA = 50;
@@ -280,7 +280,8 @@
     var j = P.janela({ titulo: (f ? 'Editar ' : 'Nova ') + (ent ? 'entrada' : 'saída'), html: '<form class="grade-form" novalidate>' +
       '<label class="campo inteiro"><span>Descrição</span><input name="descricao" required maxlength="160" value="' + esc(f ? f.descricao : '') + '"></label>' +
       '<label class="campo"><span>Valor (R$)' + (f ? '' : ' — total, se parcelado') + '</span><input name="valor" required inputmode="decimal" value="' + esc(f ? String(f.valor).replace('.', ',') : '') + '"></label>' +
-      '<label class="campo"><span>Categoria</span><input name="categoria" list="cats" maxlength="60" value="' + esc(f ? f.categoria || '' : CAT[tipo][0]) + '"></label><datalist id="cats">' + CAT[tipo].map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' +
+      '<label class="campo"><span>Categoria</span><select name="categoria" data-cat>' + P.opcoesCategoria(tipo, f ? f.categoria || '' : CAT[tipo][0], true) + '</select></label>' +
+      '<label class="campo" data-cat-outra hidden><span>Nome da categoria nova</span><input name="categoriaOutra" maxlength="60"></label>' +
       '<label class="campo"><span>' + (ent ? 'Data / vencimento' : 'Vencimento') + '</span><input name="vencimento" type="date" required value="' + esc(f ? f.vencimento || f.data : h) + '"></label>' +
       '<label class="campo"><span>Situação</span><select name="status"><option value="Pago"' + (f && f.status === 'Pago' || !f ? ' selected' : '') + '>' + (ent ? 'Já recebido' : 'Já pago') + '</option><option value="Pendente"' + (f && f.status === 'Pendente' ? ' selected' : '') + '>' + (ent ? 'A receber' : 'A pagar') + '</option></select></label>' +
       '<label class="campo"><span>Forma</span><select name="forma"><option value="">—</option>' + FORMAS.map(function (x) { return '<option' + (f && f.forma === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
@@ -301,6 +302,7 @@
       });
     });
     j.el.querySelector('[data-cancelar]').addEventListener('click', j.fechar);
+    form.categoria.addEventListener('change', function () { var o = j.el.querySelector('[data-cat-outra]'); o.hidden = form.categoria.value !== '__outra'; if (!o.hidden) form.categoriaOutra.focus(); });
     if (f && f.status !== 'Pago') {
       var bx = document.createElement('button'); bx.type = 'button'; bx.className = 'bt bt--verde'; bx.setAttribute('data-ja-recebido', '');
       bx.textContent = ent ? 'Marcar como recebido' : 'Marcar como pago';
@@ -317,6 +319,7 @@
       if (d.descricao.length < 2) return err('Preencha a descrição.', 'descricao');
       if (!(v > 0)) return err('Informe um valor maior que zero.', 'valor');
       if (!d.vencimento) return err('Informe a data.', 'vencimento');
+      if (d.categoria === '__outra') { d.categoria = (d.categoriaOutra || '').slice(0, 60); if (!d.categoria) return err('Escreva o nome da categoria nova.', 'categoriaOutra'); }
       var base = { tipo: tipo, descricao: d.descricao, categoria: d.categoria, status: d.status, forma: d.forma, clienteId: d.clienteId || '', observacao: d.observacao };
       if (parceiras.length) {
         base.profissional = d.profissional || '';

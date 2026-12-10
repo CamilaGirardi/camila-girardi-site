@@ -417,3 +417,8 @@ h3.sub { margin: 18px 0 6px; }
 .quando-puder[open] > summary::after { content: '▴'; }
 .quando-puder > summary h2 { margin: 0; }
 .quando-puder[open] > summary { margin-bottom: 8px; }
+
+/* V1.16 — valores em dinheiro: "R$" fixo na frente do número */
+.dinheiro { position: relative; display: block; width: 100%; }
+.dinheiro::before { content: 'R$'; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--tinta-suave); font-size: 1rem; pointer-events: none; }
+.campo .dinheiro input, .dinheiro input { padding-left: 40px; font-variant-numeric: tabular-nums; }

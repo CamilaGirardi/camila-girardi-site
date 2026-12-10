@@ -188,7 +188,7 @@
       f.pacote.innerHTML = '<option value="">Não (avulso)</option>' + ks.map(function (k) { return '<option value="' + esc(k.id) + '" selected>Sim — ' + P.sessoesUsadas(k.id) + ' de ' + k.sessoes + ' feitas</option>'; }).join('');
       if (ks.length) f.valor.value = '';
     }
-    function aoEscolher() { var p = procs[f.proc.value]; if (p) { f.duracao.value = p.min || 60; f.valor.value = p.preco > 0 ? String(p.preco).replace('.', ',') : ''; } pacotes(); }
+    function aoEscolher() { var p = procs[f.proc.value]; if (p) { f.duracao.value = p.min || 60; f.valor.value = p.preco > 0 ? String(p.preco).replace('.', ',') : ''; P.formatarDinheiro(f.valor); } pacotes(); }
     f.proc.addEventListener('change', aoEscolher);
     f.cliente.addEventListener('change', pacotes);
     if (f.proc.value) aoEscolher();
