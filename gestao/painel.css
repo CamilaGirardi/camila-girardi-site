@@ -326,3 +326,24 @@ tfoot th { border-top: 2px solid #E6DAD0; }
   .rel-folha + .rel-folha { break-before: page; border: 0; margin: 0; padding: 0; }
   .rel-tab td.fora { background: none; text-decoration: underline; }
 }
+
+/* V1.13 — aplicação por região (preenchimento em ml, toxina em unidades) */
+.regioes { display: flex; flex-direction: column; gap: 8px; max-width: 860px; }
+.reg-bloco { border: 1px solid var(--linha, #E8DDD6); border-radius: 12px; padding: 8px 12px; }
+.reg-bloco > summary { font-weight: 600; cursor: pointer; min-height: 36px; display: flex; align-items: center; }
+.reg-cab, .reg-linha { display: grid; grid-template-columns: minmax(96px, 1.1fr) minmax(0, 2fr) 64px; gap: 6px; align-items: center; }
+.reg-cab--tox, .reg-linha--tox { grid-template-columns: minmax(0, 3fr) 80px; }
+.reg-cab { font-size: .8rem; color: #6B5A52; padding: 4px 0; }
+.reg-linha { padding: 3px 0; border-top: 1px solid #F1E9E4; }
+.reg-linha .reg-nome { font-size: .9rem; overflow-wrap: anywhere; }
+.reg-linha input { min-height: 40px; padding: 6px 8px; width: 100%; min-width: 0; box-sizing: border-box; font: inherit; border: 1px solid #D9C9BF; border-radius: 8px; background: #fff; color: inherit; }
+.reg-linha input:disabled { background: #F7F2EF; }
+.reg-total { margin: 8px 0 2px; text-align: right; font-size: .9rem; }
+.reg-resumo { display: flex; flex-direction: column; gap: 10px; }
+.reg-tab { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.reg-tab caption { text-align: left; font-weight: 600; padding: 0 0 4px; }
+.reg-tab th, .reg-tab td { border-bottom: 1px solid #EFE6E0; padding: 4px 6px; text-align: left; }
+.reg-tab thead th { font-size: .78rem; color: #6B5A52; font-weight: 600; }
+.reg-tab td:last-child, .reg-tab th:last-child { text-align: right; white-space: nowrap; }
+.reg-tab tfoot th, .reg-tab tfoot td { font-weight: 700; border-bottom: 0; }
+.reg-no-ag { border-top: 1px solid #EFE6E0; padding-top: 10px; }

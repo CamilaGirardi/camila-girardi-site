@@ -119,7 +119,7 @@ function painel(V) {
 <script src="js/clientes.js?v=${V}"></script>
 <script src="js/agenda.js?v=${V}"></script>
 <script src="js/financeiro.js?v=${V}"></script>
-${['fotos', 'atendimento', 'orcamentos', 'procedimentos', 'relacionamento', 'tarefas', 'controles', 'documentos', 'resultado', 'relatorios', 'parceria', 'calculadoras', 'configuracoes', 'lgpd', 'ajuda'].map((m) => `<script src="js/${m}.js?v=${V}"></script>`).join('\n')}
+${['regioes', 'fotos', 'atendimento', 'orcamentos', 'procedimentos', 'relacionamento', 'tarefas', 'controles', 'documentos', 'resultado', 'relatorios', 'parceria', 'calculadoras', 'configuracoes', 'lgpd', 'ajuda'].map((m) => `<script src="js/${m}.js?v=${V}"></script>`).join('\n')}
 <script src="js/iniciar.js?v=${V}"></script>
 </body>
 </html>
@@ -165,7 +165,7 @@ self.addEventListener('fetch', (e) => {
 });
 `;
 }
-const MODULOS = ['nucleo', 'inicio', 'clientes', 'agenda', 'financeiro', 'fotos', 'atendimento', 'orcamentos', 'procedimentos', 'relacionamento', 'tarefas', 'controles', 'documentos', 'resultado', 'relatorios', 'parceria', 'calculadoras', 'configuracoes', 'lgpd', 'ajuda', 'iniciar', 'entrar'];
+const MODULOS = ['nucleo', 'inicio', 'clientes', 'agenda', 'financeiro', 'regioes', 'fotos', 'atendimento', 'orcamentos', 'procedimentos', 'relacionamento', 'tarefas', 'controles', 'documentos', 'resultado', 'relatorios', 'parceria', 'calculadoras', 'configuracoes', 'lgpd', 'ajuda', 'iniciar', 'entrar'];
 
 module.exports = function gerarPainel(RAIZ, V) {
   const pasta = path.join(RAIZ, 'gestao');

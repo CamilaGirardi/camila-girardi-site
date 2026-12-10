@@ -122,7 +122,8 @@
         return '<div class="bloco"><span>' + x[0] + '</span><strong style="font-weight:500;overflow-wrap:anywhere">' + esc(x[1] || '—') + '</strong></div>';
       }).join('') + '</div>';
     else if (aba === 'atendimentos') corpo = i.ags.length ? '<div class="lista-linhas">' + i.ags.slice().reverse().map(function (a) {
-      return '<div><b style="min-width:92px">' + P.br(a.data) + '</b><span style="flex:1 1 160px">' + esc(a.procedimento) + ' · ' + esc(a.hora) + '</span>' + P.selo(a.status) + '<button class="bt bt--link" data-ag="' + esc(a.id) + '">Abrir</button></div>';
+      return '<div><b style="min-width:92px">' + P.br(a.data) + '</b><span style="flex:1 1 160px">' + esc(a.procedimento) + ' · ' + esc(a.hora) + '</span>' + P.selo(a.status) + '<button class="bt bt--link" data-ag="' + esc(a.id) + '">Abrir</button>' +
+        (P.regioesTem(a.regioes) ? '<span class="suave pequeno" style="flex:1 1 100%;padding-left:100px">' + esc(P.regioesLinha(a.regioes)) + '</span>' : '') + '</div>';
     }).join('') + '</div>' : '<p class="vazio">Nenhum atendimento ainda.</p>';
     else if (aba === 'financeiro') corpo = i.fin.length ? '<div class="lista-linhas">' + i.fin.sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); }).map(function (f) {
       return '<div><b style="min-width:92px">' + P.br(f.data) + '</b><span style="flex:1 1 160px">' + esc(f.descricao) + '</span>' + (f.status === 'Pago' ? '<span class="selo selo--verde">Pago</span>' : P.vencido(f) ? '<span class="selo selo--vermelho">Vencido</span>' : '<span class="selo selo--amarelo">A receber</span>') + '<b>' + P.moeda(f.valor) + '</b></div>';

@@ -97,14 +97,14 @@ const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOSt
     let pg = await abrir(ctx, '/gestao/');
     await pg.waitForFunction(() => document.querySelector('form[data-etapa="senha"] [type=submit]').textContent.includes('e-mail'));
     verificar(!(await pg.isVisible('form[data-etapa="senha"] [name="senha"]')), 'a senha some da tela de entrada');
-    verificar((await pg.textContent('.versao')).includes('V1.12'), 'versão V1.12 na entrada');
+    verificar((await pg.textContent('.versao')).includes('V1.13'), 'versão V1.13 na entrada');
     await pg.fill('form[data-etapa="senha"] [name="email"]', 'estranha@example.com');
     await pg.click('form[data-etapa="senha"] [type="submit"]');
     await pg.waitForSelector('[data-erro]:not([hidden])');
     verificar((await pg.textContent('[data-erro]')).includes('não tem acesso'), 'e-mail de fora: mensagem clara');
     await pg.screenshot({ path: path.join(SAIDA, 'etapa6-entrada-computador.png') });
     await entrar(pg, C);
-    verificar((await pg.textContent('.menu .rodape')).includes('V1.12'), 'versão V1.12 no painel');
+    verificar((await pg.textContent('.menu .rodape')).includes('V1.13'), 'versão V1.13 no painel');
 
     console.log('Início: metas e alertas');
     await pg.waitForSelector('[role="progressbar"]');

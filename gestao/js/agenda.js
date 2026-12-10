@@ -94,6 +94,8 @@
       '</div>' +
       (Number(a.sinalValor) > 0 ? '<p class="aviso-info" style="margin:0">Sinal: ' + P.moeda(a.sinalValor) + (a.sinalPrazo ? ' · prazo ' + esc(String(a.sinalPrazo).slice(0, 16)) : '') + '</p>' : '') +
       (a.observacao ? '<p style="margin:0"><b>Observação da cliente:</b> ' + esc(a.observacao) + '</p>' : '') +
+      (a.status === 'Realizado' ? '<div class="reg-no-ag"><h3 style="font-size:.95rem;margin:0 0 6px">Aplicação por região</h3>' + (P.regioesResumo(a.regioes, a.materiais) || '<p class="suave pequeno" style="margin:0">Nada anotado por região.</p>') +
+        (adm || a.profissional === ((P.sessao() || {}).email || '') ? '<button type="button" class="bt bt--contorno bt--pequeno" data-regioes-ag style="margin-top:8px">' + (P.regioesTem(a.regioes) ? 'Corrigir' : 'Preencher') + ' aplicação por região</button>' : '') + '</div>' : '') +
       '<form class="grade-form" data-notas>' + (adm ? '<label class="campo"><span>Valor do atendimento (R$)</span><input name="valor" inputmode="decimal" value="' + esc(a.valor === '' || a.valor == null ? '' : String(a.valor).replace('.', ',')) + '"></label>' : '') +
       '<label class="campo inteiro"><span>Anotações internas</span><textarea name="notas" maxlength="2000">' + esc(a.notas || '') + '</textarea></label>' +
       '<div class="botoes inteiro"><button class="bt bt--contorno bt--pequeno" type="submit">Salvar anotações</button></div></form>' +
@@ -105,6 +107,7 @@
       '</div>' });
     P.$$('[data-anam]', j.el).forEach(function (b) { b.addEventListener('click', function () { j.fechar(); P.preAnamnese(id, b.getAttribute('data-anam') === 'email'); }); });
     P.$$('[data-op]', j.el).forEach(function (b) { b.addEventListener('click', function () { j.fechar(); P.acaoAg(id, b.getAttribute('data-op')); }); });
+    var rg = j.el.querySelector('[data-regioes-ag]'); if (rg) rg.addEventListener('click', function () { j.fechar(); P.editarRegioes(id); });
     var ed = j.el.querySelector('[data-editar-ag]'); if (ed) ed.addEventListener('click', function () { j.fechar(); editarAg(id); });
     P.$$('a.bt', j.el).forEach(function (x) { x.addEventListener('click', function () { j.fechar(); }); });
     j.el.querySelector('[data-notas]').addEventListener('submit', function (e) {

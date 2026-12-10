@@ -74,6 +74,10 @@
       '<div class="cartao estreita"><h2>Mapa de aplicação</h2><p class="suave pequeno" style="margin:4px 0 8px">' + (concluido ? 'Pontos registrados.' : 'Toque no rosto para marcar um ponto com as unidades ou ml. Toque no ponto para mudar.') + (ultMapa.length ? ' Em transparência: o último atendimento.' : '') + '</p>' +
         '<div class="mapa-rosto" data-mapa>' + mapaSvg() + pontos(ultMapa, false) + pontos(rasc.mapa, !concluido) + '</div></div>' +
       '</div>' +
+      // aplicação por região (como a ficha "Plano de aplicação" de papel)
+      '<div class="cartao"><h2>Aplicação por região</h2>' + (concluido ?
+        (P.regioesTem(a.regioes) ? P.regioesResumo(a.regioes) : '<p class="vazio">Nada anotado por região.</p>') + '<div class="botoes" style="justify-content:flex-start;margin-top:8px"><button type="button" class="bt bt--contorno bt--pequeno" data-editar-regioes>' + (P.regioesTem(a.regioes) ? 'Corrigir' : 'Preencher agora') + '</button></div>' :
+        '<p class="suave pequeno" style="margin:4px 0 8px">Produto e ml por região no preenchimento; unidades por músculo na toxina. Vai para o prontuário ao concluir.</p>' + P.regioesForm(rasc.regioes, { procedimento: a.procedimento })) + '</div>' +
       // fotos (câmera guiada, pasta privada no Drive)
       '<div class="cartao"><h2>Fotos</h2><p class="suave pequeno" style="margin:4px 0 8px">Câmera com a silhueta do ângulo e a foto anterior em transparência, para enquadrar sempre igual. Precisa da autorização da cliente e de internet.</p><div data-galeria-at></div></div>' +
       // termo e assinatura
@@ -137,10 +141,10 @@
   }
   function iniciarRascunho(a) {
     rasc = P.ler(chave(a.id), null);
-    if (rasc) return;
+    if (rasc) { if (!rasc.regioes) rasc.regioes = P.regioesLer(a.regioes); return; }
     var proc = P.procedimentoPorId(a.procedimentoId) || {};
     rasc = { materiais: P.materiaisDe(proc).map(function (m) { var l = P.loteSugerido(m.produto); return { produto: m.produto, qtd: m.qtd, estoqueId: l ? l.id : '' }; }),
-      mapa: [], notas: a.notas || '', valor: a.valor ? String(a.valor).replace('.', ',') : (Number(proc.preco) > 0 ? String(proc.preco).replace('.', ',') : ''), forma: 'Pix', pago: true, assinatura: '' };
+      mapa: [], regioes: P.regioesLer(a.regioes), notas: a.notas || '', valor: a.valor ? String(a.valor).replace('.', ',') : (Number(proc.preco) > 0 ? String(proc.preco).replace('.', ',') : ''), forma: 'Pix', pago: true, assinatura: '' };
     try { var m = JSON.parse(a.mapa || '[]'); if (m.length) rasc.mapa = m; } catch (e) { /* ignora */ }
   }
   function concluir(form) {
@@ -150,8 +154,11 @@
     var semLote = rasc.materiais.filter(function (m) { return m.produto && !m.estoqueId; });
     var valor = form.valor ? num(form.valor.value) : 0;
     if (form.valor && form.valor.value && !(valor >= 0)) { erro.textContent = 'Confira o valor.'; erro.hidden = false; return; }
+    var reg = P.regioesColher(area.querySelector('[data-regioes]'));
+    if (reg.erro) { erro.textContent = reg.erro; erro.hidden = false; return; }
+    rasc.regioes = reg.dados; guardar();
     var dados = { id: a.id, materiais: mats.map(function (m) { return { estoqueId: m.estoqueId, qtd: num(m.qtd) }; }), valor: valor || 0, forma: form.forma ? form.forma.value : '',
-      pago: form.pago ? form.pago.value === '1' : true, mapa: rasc.mapa.length ? JSON.stringify(rasc.mapa) : '', assinatura: rasc.assinatura || '', notas: form.notas.value.trim(), enviarCuidados: form.cuidados.checked };
+      pago: form.pago ? form.pago.value === '1' : true, mapa: rasc.mapa.length ? JSON.stringify(rasc.mapa) : '', regioes: P.regioesJson(reg.dados), assinatura: rasc.assinatura || '', notas: form.notas.value.trim(), enviarCuidados: form.cuidados.checked };
     var texto = (semLote.length ? 'Sem estoque para: ' + semLote.map(function (m) { return m.produto; }).join(', ') + ' (não haverá baixa desses). ' : '') + (rasc.assinatura || a.assinatura ? '' : 'O termo não foi assinado. ') + 'Concluir o atendimento de ' + a.nome + '?';
     P.confirmar('Concluir atendimento', texto, 'Concluir').then(function (sim) {
       if (!sim) return;
@@ -177,6 +184,7 @@
       else if (b.hasAttribute('data-mais')) { rasc.materiais.push({ produto: '', qtd: 1, estoqueId: '' }); guardar(); desenhar(); var ins = P.$$('[data-m="produto"]', area); ins[ins.length - 1].focus(); }
       else if (b.hasAttribute('data-tirar')) { rasc.materiais.splice(+b.getAttribute('data-tirar'), 1); guardar(); desenhar(); }
       else if (b.hasAttribute('data-ponto')) { var i = +b.getAttribute('data-ponto'); perguntarPonto(rasc.mapa[i], function (v) { if (v === null) rasc.mapa.splice(i, 1); else rasc.mapa[i].q = v; guardar(); desenhar(); }); }
+      else if (b.hasAttribute('data-editar-regioes')) P.editarRegioes(atual);
       else if (b.hasAttribute('data-revisada')) { var a = P.item('agendamentos', atual); P.salvar('agendamentos', Object.assign({}, a, { anamneseRevisada: P.agoraTxt() })); P.aviso('Pré-anamnese revisada.'); }
       else if (mapa) return;
     });
@@ -195,6 +203,8 @@
       guardar();
     });
     area.addEventListener('input', function (e) {
+      var rg = e.target.closest('[data-regioes]');
+      if (rg) { P.regioesTotaisVivo(rg); var r = P.regioesColher(rg); if (r.dados) { rasc.regioes = r.dados; guardar(); } return; }
       if (e.target.name === 'notas') rasc.notas = e.target.value;
       else if (e.target.name === 'valor') rasc.valor = e.target.value;
       else return;
