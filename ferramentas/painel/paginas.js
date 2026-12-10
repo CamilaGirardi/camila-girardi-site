@@ -92,6 +92,9 @@ function entrada(V) {
 }
 
 function painel(V) {
+  // menu em grupos: o de todo dia em cima; o que é raro fica em "Mais" (fechado)
+  const GRUPOS = [['Dia a dia', ['inicio', 'agenda', 'atendimento', 'clientes']], ['Clínica', ['controles', 'procedimentos', 'tarefas']], ['Dinheiro', ['financeiro', 'orcamentos']],
+    ['Crescer', ['relacionamento', 'relatorios', 'resultado']], ['Mais', ['documentos', 'lgpd', 'parceria', 'calculadoras', 'configuracoes', 'ajuda'], true]];
   const itens = [['inicio', 'Início'], ['clientes', 'Clientes'], ['agenda', 'Agenda'], ['atendimento', 'Atendimento'], ['orcamentos', 'Orçamentos'], ['financeiro', 'Financeiro'],
     ['procedimentos', 'Procedimentos e estoque'], ['relacionamento', 'Relacionamento'], ['tarefas', 'Tarefas'], ['controles', 'Geladeira e limpeza'], ['documentos', 'Documentos'], ['lgpd', 'Pedidos LGPD'],
     ['resultado', 'Meu resultado'], ['relatorios', 'Relatórios'], ['parceria', 'Parceria'], ['calculadoras', 'Calculadoras'], ['configuracoes', 'Configurações'], ['ajuda', 'Como usar']];
@@ -100,7 +103,10 @@ function painel(V) {
 <div class="app">
   <nav class="menu" aria-label="Módulos do painel">
     <a class="marca" href="#inicio"><img src="../marca/monograma-branco.svg" alt="" width="38" height="38"><span>Gestão</span></a>
-    ${itens.map(([id, nome]) => `<a class="item" href="#${id}">${svg(ICONES[id])}<span>${nome}</span></a>`).join('\n    ')}
+    ${GRUPOS.map(([titulo, ids, fechado]) => {
+      const links = ids.map((id) => { const nome = itens.find((x) => x[0] === id)[1]; return `<a class="item" href="#${id}">${svg(ICONES[id])}<span>${nome}</span></a>`; }).join('\n      ');
+      return fechado ? `<details class="menu-grupo menu-mais" data-grupo><summary>${titulo}</summary>\n      ${links}\n    </details>` : `<div class="menu-grupo" data-grupo><p class="menu-titulo">${titulo}</p>\n      ${links}\n    </div>`;
+    }).join('\n    ')}
     <div class="rodape"><span>Painel V${V}</span><button type="button" data-sair>Sair</button></div>
   </nav>
   <div class="principal">

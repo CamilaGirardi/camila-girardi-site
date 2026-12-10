@@ -61,6 +61,11 @@
         '<p class="pequeno" style="margin:8px 0 0"><a href="#clientes/' + encodeURIComponent(a.clienteId) + '">Abrir a página dela</a> · <a href="#clientes/' + encodeURIComponent(a.clienteId) + '/prontuario">Prontuário</a></p></div>' +
       // histórico
       (ant.length ? '<div class="cartao"><h2>Atendimentos anteriores</h2><div class="lista-linhas">' + ant.map(function (x) { return '<div><b style="min-width:92px">' + P.br(x.data) + '</b><span style="flex:1 1 200px">' + esc(x.procedimento) + (x.notas ? ' — ' + esc(x.notas) : '') + '</span></div>'; }).join('') + '</div></div>' : '') +
+      // termo e assinatura
+      '<div class="cartao"><h2>Termo do procedimento <span class="suave pequeno" style="font-weight:400">(assinar antes de começar)</span></h2><div class="texto-modelo" style="margin:8px 0"><span class="placeholder">[Termo de consentimento de ' + esc(a.procedimento) + ' — texto da Camila]</span><p style="margin:8px 0 0">Eu, ' + esc(a.nome) + (c.cpf ? ', CPF ' + esc(c.cpf) : '') + ', declaro que li e entendi as informações sobre o procedimento acima e autorizo a sua realização.</p></div>' +
+        (concluido ? (a.termoEm || a.assinatura ? '<p class="selo selo--verde">Termo assinado' + (a.termoEm ? ' em ' + esc(a.termoEm) : '') + '</p>' : '<p class="suave">Sem assinatura.</p>') :
+          a.assinatura ? '<p class="selo selo--verde" data-termo-previo>A cliente já assinou o termo pelo celular' + (a.termoEm ? ' em ' + esc(P.br(a.termoEm) + String(a.termoEm).slice(10)) : '') + '</p><p class="suave pequeno" style="margin:6px 0 0">Confira com ela se continua de acordo antes de começar.</p>' :
+          '<canvas class="assinatura" data-assinatura width="520" height="180" aria-label="Espaço para a assinatura com o dedo"></canvas><div class="linha-acoes" style="margin-top:6px"><button type="button" class="bt bt--link" data-limpar>Limpar assinatura</button><span class="suave pequeno">Assine com o dedo.</span></div>') + '</div>' +
       '<div class="colunas">' +
       // produtos
       '<div class="cartao larga"><h2>Produtos e lote</h2><p class="suave pequeno" style="margin:4px 0 8px">Sugestão: o lote que vence primeiro. O lote usado fica registrado no atendimento.</p><div data-mats style="display:flex;flex-direction:column;gap:8px">' +
@@ -82,11 +87,6 @@
         '<p class="suave pequeno" style="margin:4px 0 8px">Produto e ml por região no preenchimento; unidades por músculo na toxina. Vai para o prontuário ao concluir.</p>' + P.regioesForm(rasc.regioes, { procedimento: a.procedimento })) + '</div>' +
       // fotos (câmera guiada, pasta privada no Drive)
       '<div class="cartao"><h2>Fotos</h2><p class="suave pequeno" style="margin:4px 0 8px">Câmera com a silhueta do ângulo e a foto anterior em transparência, para enquadrar sempre igual. Precisa da autorização da cliente e de internet.</p><div data-galeria-at></div></div>' +
-      // termo e assinatura
-      '<div class="cartao"><h2>Termo do procedimento</h2><div class="texto-modelo" style="margin:8px 0"><span class="placeholder">[Termo de consentimento de ' + esc(a.procedimento) + ' — texto da Camila]</span><p style="margin:8px 0 0">Eu, ' + esc(a.nome) + (c.cpf ? ', CPF ' + esc(c.cpf) : '') + ', declaro que li e entendi as informações sobre o procedimento acima e autorizo a sua realização.</p></div>' +
-        (concluido ? (a.termoEm || a.assinatura ? '<p class="selo selo--verde">Termo assinado' + (a.termoEm ? ' em ' + esc(a.termoEm) : '') + '</p>' : '<p class="suave">Sem assinatura.</p>') :
-          a.assinatura ? '<p class="selo selo--verde" data-termo-previo>A cliente já assinou o termo pelo celular' + (a.termoEm ? ' em ' + esc(P.br(a.termoEm) + String(a.termoEm).slice(10)) : '') + '</p><p class="suave pequeno" style="margin:6px 0 0">Confira com ela se continua de acordo antes de começar.</p>' :
-          '<canvas class="assinatura" data-assinatura width="520" height="180" aria-label="Espaço para a assinatura com o dedo"></canvas><div class="linha-acoes" style="margin-top:6px"><button type="button" class="bt bt--link" data-limpar>Limpar assinatura</button><span class="suave pequeno">Assine com o dedo.</span></div>') + '</div>' +
       // conclusão
       '<div class="cartao"><h2>Concluir atendimento</h2>' + (concluido ? '<p class="vazio">Já concluído.</p>' :
         '<form data-concluir class="grade-form" novalidate style="margin-top:8px">' +
@@ -187,7 +187,7 @@
       else if (b.hasAttribute('data-tirar')) { rasc.materiais.splice(+b.getAttribute('data-tirar'), 1); guardar(); desenhar(); }
       else if (b.hasAttribute('data-ponto')) { var i = +b.getAttribute('data-ponto'); perguntarPonto(rasc.mapa[i], function (v) { if (v === null) rasc.mapa.splice(i, 1); else rasc.mapa[i].q = v; guardar(); desenhar(); }); }
       else if (b.hasAttribute('data-editar-regioes')) P.editarRegioes(atual);
-      else if (b.hasAttribute('data-retorno')) { var ar = P.item('agendamentos', atual); P.novoAgendamento({ clienteId: ar.clienteId, procedimentoId: ar.procedimentoId }); }
+      else if (b.hasAttribute('data-retorno')) P.agendarRetorno(atual);
       else if (b.hasAttribute('data-revisada')) { var a = P.item('agendamentos', atual); P.salvar('agendamentos', Object.assign({}, a, { anamneseRevisada: P.agoraTxt() })); P.aviso('Pré-anamnese revisada.'); }
       else if (mapa) return;
     });
@@ -202,7 +202,7 @@
       if (!k) { if (e.target.name === 'pago') rasc.pago = e.target.value === '1'; else if (e.target.name === 'forma') rasc.forma = e.target.value; else return; guardar(); return; }
       var m = rasc.materiais[+e.target.getAttribute('data-i')];
       m[k] = e.target.value.trim();
-      if (k === 'produto') { var l = P.loteSugerido(m.produto); m.estoqueId = l ? l.id : ''; guardar(); desenhar(); return; }
+      if (k === 'produto') { var l = P.loteSugerido(m.produto); m.estoqueId = l ? l.id : ''; guardar(); setTimeout(desenhar, 0); return; }
       guardar();
     });
     area.addEventListener('input', function (e) {

@@ -276,6 +276,7 @@
     var h = (location.hash || '#inicio').slice(1).split('/');
     var nome = P.modulos[h[0]] && (P.admin() || P.modulos[h[0]].parceira) ? h[0] : 'inicio';
     P.$$('.menu a.item').forEach(function (a) { if (a.getAttribute('href') === '#' + nome) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    P.$$('.menu .menu-mais').forEach(function (d) { if (d.querySelector('[aria-current]')) d.open = true; });
     document.querySelector('.app').classList.remove('menu-aberto');
     var area = P.$('[data-conteudo]');
     P.atual = { nome: nome, args: h.slice(1) };
@@ -296,6 +297,8 @@
     P.$('[data-usuario]').title = s.nome + ' (' + s.email + ')';
     P.$('[data-sair]').addEventListener('click', function () { P.sair(); });
     if (!P.admin()) P.$$('.menu a.item').forEach(function (a) { var m = P.modulos[a.getAttribute('href').slice(1)]; if (!m || !m.parceira) a.hidden = true; });
+    // grupo do menu sem nenhum item visível some (parceira)
+    P.$$('.menu [data-grupo]').forEach(function (g) { g.hidden = !g.querySelector('a.item:not([hidden])'); });
     P.$$('[data-buscar]').forEach(function (b) { b.addEventListener('click', P.busca); });
     document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); P.busca(); } });
     P.$('[data-abrir-menu]').addEventListener('click', function () { document.querySelector('.app').classList.toggle('menu-aberto'); });

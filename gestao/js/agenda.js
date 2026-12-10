@@ -150,6 +150,15 @@
   }
 
   // novo agendamento feito pelo painel (já entra Confirmado)
+  // retorno: mesma cliente e procedimento, na data dos "dias de retorno" do procedimento (se preenchido)
+  P.agendarRetorno = function (id) {
+    var a = P.item('agendamentos', id); if (!a) return;
+    var proc = P.procedimentoPorId ? P.procedimentoPorId(a.procedimentoId) || {} : {}, dias = Number(proc.retornoDias) || 0;
+    var pre = { clienteId: a.clienteId, procedimentoId: a.procedimentoId };
+    if (dias > 0) { var d = P.somarDias(a.data > P.hoje() ? a.data : P.hoje(), dias); if (P.dataDe(d).getDay() === 0) d = P.somarDias(d, 1); pre.data = d; }
+    P.novoAgendamento(pre);
+    if (!dias) P.aviso('Dica: preencha “Retorno sugerido (dias)” no procedimento (Procedimentos e estoque › Catálogo), que a data do retorno já vem certa.');
+  };
   P.novoAgendamento = function (pre) {
     pre = pre || {};
     if (precisaRede()) return;

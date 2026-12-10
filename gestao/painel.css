@@ -391,3 +391,29 @@ h3.sub { margin: 18px 0 6px; }
   .reg-tab td:last-child, .reg-tab th:last-child { white-space: normal; }
   .pront { padding: 12px; }
 }
+
+/* V1.15 — menu em grupos ("Mais" fechado) */
+.menu-grupo { display: flex; flex-direction: column; gap: 0; }
+.menu-grupo + .menu-grupo { margin-top: 6px; }
+.menu-titulo, .menu-mais > summary { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #D9C4B8; margin: 8px 12px 2px; }
+.menu-mais > summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; gap: 6px; margin: 4px 0 0; padding: 0 12px; border-radius: 10px; list-style: none; }
+.menu-mais > summary::-webkit-details-marker { display: none; }
+.menu-mais > summary::after { content: '▾'; font-size: .9rem; }
+.menu-mais[open] > summary::after { content: '▴'; }
+.menu-mais > summary:hover { background: rgba(255, 255, 255, .08); }
+
+/* V1.15 — Início: o dia primeiro, números compactos, "Quando puder" fechado */
+.numeros--compactos { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.numeros--compactos .numero { padding: 12px 14px; }
+.numeros--compactos .numero strong { font-size: 1.3rem; }
+@media (max-width: 599px) {
+  .numeros--compactos { grid-template-columns: 1fr 1fr; }
+  .numeros--compactos .numero strong { font-size: 1.1rem; }
+  .modulo > .cabeca .acoes .bt { min-height: 40px; padding: 0 14px; font-size: .88rem; }
+}
+.quando-puder > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+.quando-puder > summary::-webkit-details-marker { display: none; }
+.quando-puder > summary::after { content: '▾'; color: var(--tinta-suave); }
+.quando-puder[open] > summary::after { content: '▴'; }
+.quando-puder > summary h2 { margin: 0; }
+.quando-puder[open] > summary { margin-bottom: 8px; }

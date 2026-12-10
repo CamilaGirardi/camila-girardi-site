@@ -57,6 +57,10 @@
     aniv.forEach(function (c) { out.push('<div><span class="selo selo--verde">Aniversário</span><span style="flex:1">' + esc(c.nome) + ' · ' + P.brCurta('0000-' + c.nascimento.slice(5)) + '</span>' + (c.telefone ? '<a class="bt bt--link" target="_blank" rel="noopener" href="' + esc(P.whats(c.telefone, 'Feliz aniversário, ' + P.primeiroNome(c.nome) + '! 🎉 Um abraço da Camila Girardi Estética Avançada.')) + '">Parabenizar</a>' : '') + '</div>'); });
     return out;
   }
+  // "Fazer hoje": o que tem hora (pré-anamnese, pedido de dados com prazo legal, Pix do sinal, agenda sem marcar, geladeira e limpeza).
+  // O resto (estoque, aniversários, sumidas, cópia de segurança…) fica em "Quando puder", fechado.
+  var DE_HOJE = /class="selo[^"]*">(Pré-anamnese|LGPD|Sinal|Agenda|Geladeira|Limpeza)</;
+  function separar(lst) { return { hoje: lst.filter(function (x) { return DE_HOJE.test(x); }), depois: lst.filter(function (x) { return !DE_HOJE.test(x); }) }; }
   function metas() {
     var c = P.catalogo().config || {};
     if (!(Number(c.metaFaturamento) > 0 || Number(c.metaAtendimentos) > 0) || !P.numerosPeriodo) return '';
@@ -75,23 +79,25 @@
   function desenhar() {
     var n = nums(), h = P.hoje(), d = new Date(), s = P.sessao() || {};
     var prox = P.agendamentos(function (a) { return a.data >= h && a.data <= P.somarDias(h, 1) && P.ocupa(a) && a.status !== 'Realizado' && a.status !== 'Faltou'; });
-    var adm = P.admin(), al = adm ? alertas() : [];
+    var adm = P.admin(), al = adm ? separar(alertas()) : null;
     var saud = d.getHours() < 12 ? 'Bom dia' : d.getHours() < 18 ? 'Boa tarde' : 'Boa noite';
     area.innerHTML = '<div class="cabeca"><div><h1>' + saud + ', ' + esc(P.primeiroNome(s.nome) || 'Camila') + '</h1><p class="suave" style="margin:4px 0 0">' + P.SEMANA_LONGA[d.getDay()] + ', ' + d.getDate() + ' de ' + P.MESES[d.getMonth()] + '</p></div>' +
       (adm ? '<div class="acoes"><button class="bt" data-novo-ag>+ Agendamento</button><button class="bt bt--contorno" data-nova-cli>+ Cliente</button><a class="bt bt--contorno" href="#financeiro/novo">+ Lançamento</a></div>' : '<div class="acoes"><a class="bt" href="#atendimento">Modo atendimento</a><a class="bt bt--contorno" href="#parceria">Meu extrato</a></div>') + '</div>' +
-      (!adm ? '' : '<div class="numeros">' +
+      '<div class="colunas"><div class="larga" style="display:flex;flex-direction:column;gap:18px">' +
+        '<div class="cartao"><h2>Hoje e amanhã</h2><div class="lista-linhas">' + (prox.length ? prox.map(linhaAg).join('') : '<p class="vazio">Nenhum atendimento hoje nem amanhã.</p>') + '</div></div>' +
+      (!adm ? '' : '<div class="numeros numeros--compactos">' +
         '<a class="cartao numero" href="#agenda/dia/' + h + '" style="text-decoration:none;color:inherit"><span>Atendimentos hoje</span><strong>' + n.hoje.length + '</strong></a>' +
         '<a class="cartao numero" href="#agenda" style="text-decoration:none;color:inherit"><span>Pedidos esperando resposta</span><strong>' + n.pedidos.length + '</strong></a>' +
         '<a class="cartao numero verde" href="#financeiro" style="text-decoration:none;color:inherit"><span>Recebido no mês</span><strong>' + P.moeda(n.fat) + '</strong></a>' +
         '<a class="cartao numero" href="#financeiro/receber" style="text-decoration:none;color:inherit"><span>A receber</span><strong>' + P.moeda(n.receber) + '</strong></a>' +
       '</div>') +
-      '<div class="colunas"><div class="larga" style="display:flex;flex-direction:column;gap:18px">' +
-        '<div class="cartao"><h2>Hoje e amanhã</h2><div class="lista-linhas">' + (prox.length ? prox.map(linhaAg).join('') : '<p class="vazio">Nenhum atendimento hoje nem amanhã.</p>') + '</div></div>' +
+
         (!adm ? '' : '<div class="cartao"><h2>Pedidos do site</h2><div class="lista-linhas">' + (n.pedidos.length ? n.pedidos.map(function (a) { return linhaAg(a).replace('<button class="bt bt--link"', '<button class="bt bt--verde bt--pequeno" data-confirmar="' + esc(a.id) + '">Confirmar</button><button class="bt bt--link"'); }).join('') : '<p class="vazio">Nenhum pedido esperando.</p>') + '</div></div>') +
       '</div><div class="estreita">' +
         (!adm && pendencias().length ? '<div class="cartao"><h2>Pendências</h2><div class="lista-linhas">' + pendencias().join('') + '</div></div>' : '') +
         (!adm && P.alertasControles && P.alertasControles().length ? '<div class="cartao"><h2>Geladeira e limpeza</h2><div class="lista-linhas">' + P.alertasControles().join('') + '</div></div>' : '') +
-        (adm ? metas() + '<div class="cartao"><h2>Alertas</h2><div class="lista-linhas">' + (al.length ? al.join('') : '<p class="vazio">Tudo em dia.</p>') + '</div></div>' : '') +
+        (adm ? '<div class="cartao"><h2>Fazer hoje</h2><div class="lista-linhas">' + (al.hoje.length ? al.hoje.join('') : '<p class="vazio">Tudo em dia. 🌿</p>') + '</div></div>' +
+          (al.depois.length ? '<details class="cartao quando-puder"><summary><h2>Quando puder (' + al.depois.length + ')</h2></summary><div class="lista-linhas">' + al.depois.join('') + '</div></details>' : '') + metas() : '') +
         '<div class="cartao"><h2>Tarefas</h2><form data-tarefa style="display:flex;gap:8px;margin:10px 0 4px"><label class="visually-hidden" for="nova-tarefa">Nova tarefa</label><input id="nova-tarefa" name="titulo" maxlength="160" placeholder="Nova tarefa…" style="flex:1;min-width:0;min-height:44px;border:1px solid #D9C6B9;border-radius:12px;padding:0 12px;font-size:1rem"><button class="bt bt--pequeno" type="submit">Adicionar</button></form><div class="lista-linhas" data-tarefas>' + tarefas() + '</div></div>' +
       '</div></div>';
   }

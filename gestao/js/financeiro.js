@@ -254,6 +254,7 @@
   }
 
   // baixa: escolher a data em que o dinheiro entrou/saiu
+  P.baixa = function (id) { baixa(id); };
   function baixa(id) {
     var f = P.item('financeiro', id); if (!f) return;
     var h = P.hoje(), venc = f.vencimento || f.data, ent = f.tipo === 'Entrada';
@@ -300,6 +301,12 @@
       });
     });
     j.el.querySelector('[data-cancelar]').addEventListener('click', j.fechar);
+    if (f && f.status !== 'Pago') {
+      var bx = document.createElement('button'); bx.type = 'button'; bx.className = 'bt bt--verde'; bx.setAttribute('data-ja-recebido', '');
+      bx.textContent = ent ? 'Marcar como recebido' : 'Marcar como pago';
+      var bts = j.el.querySelector('[data-cancelar]').parentNode; bts.insertBefore(bx, bts.firstChild);
+      bx.addEventListener('click', function () { j.fechar(); baixa(f.id); });
+    }
     if (f) j.el.querySelector('[data-excluir]').addEventListener('click', function () {
       j.fechar(); P.comDesfazer('Lançamento excluído.', 'financeiro', [{ antes: f, depois: Object.assign({}, f, { deletedAt: Date.now() }) }]);
     });

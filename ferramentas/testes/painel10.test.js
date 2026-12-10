@@ -146,6 +146,8 @@ const limpo = (t) => String(t).replace(/\s+/g, ' ');
 
     console.log('Relatórios para imprimir');
     await ir(pg, 'controles/relatorio', '.relatorio-controle');
+    verificar(await pg.getAttribute('[data-rel-modo="dia"]', 'aria-pressed') === 'true' && !!(await pg.$('[data-rel-dia]')), 'relatório abre no dia (o que se imprime todo dia)');
+    await pg.click('[data-rel-modo="mes"]'); await pg.waitForSelector('[data-rel-mes]');
     let rel = await texto(pg, '.relatorio-controle');
     verificar(rel.includes('Controle de temperatura da geladeira') && rel.includes('Registro de limpeza da sala'), 'relatório do mês: geladeira e limpeza');
     verificar(rel.includes('COREN-PR 499884') && rel.includes('Data: ____/____/________'), 'com a responsável técnica e espaço para assinar');

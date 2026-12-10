@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var P = window.CGP, esc = P.esc, CG = window.CG || {};
-  var area = null, aba = 'geladeira', dia = null, relModo = 'mes', relDia = null, relMes = null, relGel = true, relLimp = true, editLimp = null;
+  var area = null, aba = 'geladeira', dia = null, relModo = 'dia', relDia = null, relMes = null, relGel = true, relLimp = true, editLimp = null;
   var ABAS = [['geladeira', 'Geladeira'], ['limpeza', 'Limpeza'], ['relatorio', 'Relatório para imprimir']];
   // [chave do id, nome, hora em que começa, hora em que termina]
   var PERIODOS = [['manha', 'Manhã', 0, 12], ['tarde', 'Tarde', 12, 18], ['noite', 'Noite', 18, 24]];

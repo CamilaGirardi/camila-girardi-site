@@ -6,7 +6,7 @@ const path = require('path');
 const D = require('./dados');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
-const VERSAO = '1.14';
+const VERSAO = '1.15';
 const { clinica: C } = D;
 const v = (s) => `${s}?v=${VERSAO}`;
 
