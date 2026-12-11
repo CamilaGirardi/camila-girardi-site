@@ -14,6 +14,7 @@ if (!S.temCodigo()) { console.log('FALHA  código do servidor não encontrado em
 const C = S.CLINICA, JULIA = 'julia@example.com';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+const CAPA_PNG = fs.readFileSync(path.join(__dirname, 'arquivos', 'capa-teste.jpg'));
 const JPEG_BYTES = Buffer.from(JPEG.split(',')[1], 'base64');
 
 (async () => {
@@ -113,7 +114,32 @@ const JPEG_BYTES = Buffer.from(JPEG.split(',')[1], 'base64');
     const d = JSON.parse(cfg.dadosSite || '{}');
     verificar(d.anos === '8' && d.pagamento.pix && d.pagamento.credito && d.pagamento.parcelas === '3' && d.sinal === 'credito' && d.proc.microagulhamento.intervalo === '30 dias', 'dados gravados na planilha');
     await pg.screenshot({ path: path.join(SAIDA, 'v119-painel-seus-dados-computador.png'), fullPage: true });
+
+    console.log('Biblioteca: capa do conteúdo (V1.20)');
+    await ir(pg, 'site/biblioteca', '[data-novo-bib]');
+    await pg.click('[data-novo-bib]');
+    await pg.fill('.janela [name="link"]', 'https://www.instagram.com/reel/DgxV35XxVZz/');
+    await pg.fill('.janela [name="titulo"]', 'Harmonização full face com apenas 6 ml');
+    await pg.selectOption('.janela [name="tema"]', 'Harmonização');
+    verificar(await pg.isHidden('.janela [data-capa-previa]'), 'sem capa: sem prévia');
+    await pg.setInputFiles('.janela [data-capa-arquivo]', { name: 'capa.jpg', mimeType: 'image/jpeg', buffer: CAPA_PNG });
+    await pg.waitForFunction(() => { const i = document.querySelector('.janela [data-capa-previa]'); return i && !i.hidden && i.src.startsWith('data:image/jpeg'); });
+    verificar(true, 'prévia da capa aparece (convertida para JPEG leve)');
+    await conferir(pg, 'Novo conteúdo com capa');
+    await pg.screenshot({ path: path.join(SAIDA, 'v120-painel-capa-computador.png') });
+    await pg.click('.janela [type="submit"]');
+    await aviso(pg, /publicado na biblioteca/);
+    const lb = g.linhas('Biblioteca')[0];
+    verificar(!!lb.capa && g.drive.DriveApp.getFileById(lb.capa).getName() === 'capa_DgxV35XxVZz.jpg', 'capa gravada na pasta pública do Drive');
+    verificar(!!(await pg.$('img.bib-miniatura')), 'lista do painel mostra a miniatura');
     await pg.close();
+    const vb = await abrir(comp, '/biblioteca/');
+    await vb.waitForSelector('.bib-midia--capa img.bib-capa');
+    verificar(await vb.$eval('img.bib-capa', (i) => i.complete && i.naturalWidth > 0 && i.getAttribute('alt') === ''), 'site: cartão mostra a capa antes de tocar');
+    await vb.click('[data-ver]');
+    await vb.waitForSelector('[data-midia] iframe');
+    verificar(!(await vb.$('[data-midia] img.bib-capa')), 'ao tocar, a capa dá lugar ao vídeo');
+    await vb.close();
 
     console.log('Site com os dados (servidor real simulado)');
     const cel = await contexto(CELULAR);

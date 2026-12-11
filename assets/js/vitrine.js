@@ -24,7 +24,7 @@
   function cartaoBib(i) {
     var link = 'https://www.instagram.com/' + (i.tipo === 'reel' ? 'reel' : 'p') + '/' + encodeURIComponent(i.codigo) + '/';
     return '<article class="bib-cartao" data-bib="' + esc(i.id) + '">' +
-      '<div class="bib-midia" data-midia><button type="button" class="bib-ver" data-ver="' + esc(i.codigo) + '" data-tipo="' + esc(i.tipo) + '" aria-label="' + (i.tipo === 'reel' ? 'Assistir aqui: ' : 'Ver aqui: ') + esc(i.titulo) + '">' +
+      '<div class="bib-midia' + (i.capa ? ' bib-midia--capa' : '') + '" data-midia>' + (i.capa ? '<img class="bib-capa" src="' + esc(i.capa) + '" alt="" loading="lazy" width="400" height="500">' : '') + '<button type="button" class="bib-ver" data-ver="' + esc(i.codigo) + '" data-tipo="' + esc(i.tipo) + '" aria-label="' + (i.tipo === 'reel' ? 'Assistir aqui: ' : 'Ver aqui: ') + esc(i.titulo) + '">' +
       (i.tipo === 'reel' ? ICONE_PLAY : ICONE_POST) + '<span>' + (i.tipo === 'reel' ? 'Assistir aqui' : 'Ver aqui') + '</span></button></div>' +
       '<div class="bib-texto"><p class="bib-tema">' + esc(i.tema) + (i.tipo === 'reel' ? ' · Vídeo' : '') + '</p><h3>' + esc(i.titulo) + '</h3>' +
       (i.resumo ? '<p class="pequeno">' + esc(i.resumo) + '</p>' : '') +

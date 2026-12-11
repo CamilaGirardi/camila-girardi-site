@@ -32,7 +32,7 @@ bloco('Cópia de segurança diária no Drive (guarda 30)', () => {
   g.rodar('rotinaHoraria');
   const st = P(g, 'status', { token });
   verificar(st.ok && st.backupUltimo.startsWith('2026-12-07') && !st.backupErro && st.backupPasta.includes('drive.google.com'), 'a rotina das 8h em diante faz a cópia e a situação mostra a hora');
-  verificar(st.gatilho === true && st.rotinaUltima.startsWith('2026-12-07') && st.versaoServidor === '1.11', 'situação: gatilho de hora em hora, última rotina e versão');
+  verificar(st.gatilho === true && st.rotinaUltima.startsWith('2026-12-07') && st.versaoServidor === '1.12', 'situação: gatilho de hora em hora, última rotina e versão');
   const pasta = g.drive.DriveApp.getFolderById(g.props.PASTA_BACKUP);
   const nomes = () => { const it = pasta.getFiles(), l = []; while (it.hasNext()) l.push(it.next().getName()); return l; };
   verificar(nomes().length === 1 && /^Cópia 2026-12-07 \d\d-\d\d — Camila Girardi — Sistema$/.test(nomes()[0]), 'cópia com data no nome, numa pasta só dela');

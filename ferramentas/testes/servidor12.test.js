@@ -50,4 +50,27 @@ bloco('Dados do site: salvar, limpar e mostrar na vitrine', () => {
   verificar(cfg.ok && cfg.config.some((c) => c.chave === 'dadosSite'), 'a chave aparece na leitura da configuração');
 });
 
+bloco('Capa da biblioteca (1.12)', () => {
+  const g = S.novo({ soEmail: true });
+  const token = P(g, 'entrar', { email: C }).token;
+  const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+  const base = { link: 'https://www.instagram.com/reel/DAbc123xyz/', titulo: 'Harmonização com 6 ml', tema: 'Harmonização' };
+  verificar(P(g, 'salvarBiblioteca', { token, item: Object.assign({ capaDados: 'data:image/png;base64,iVBORw0KGgo' + 'A'.repeat(200) }, base) }).erro === 'invalido', 'capa que não é JPEG é recusada');
+  const r = P(g, 'salvarBiblioteca', { token, item: Object.assign({ capaDados: JPEG }, base) });
+  verificar(r.ok && /^https:\/\/lh3\.googleusercontent\.com\/d\/.+=w1000$/.test(r.item.capa), 'capa salva numa pasta pública e devolvida com o endereço da imagem');
+  const arq1 = g.linhas('Biblioteca')[0].capa;
+  verificar((g.drive.DriveApp.getFileById(arq1)._f.sharing || [])[0] === 'ANYONE_WITH_LINK' && g.drive.DriveApp.getFileById(arq1).getName() === 'capa_DAbc123xyz.jpg', 'só a cópia da capa fica pública (qualquer pessoa com o link)');
+  verificar(g.get({ acao: 'vitrine' }).biblioteca[0].capa === r.item.capa, 'vitrine do site traz a capa');
+  const r2 = P(g, 'salvarBiblioteca', { token, item: Object.assign({ id: r.item.id, capaDados: JPEG }, base) });
+  verificar(r2.ok && r2.item.capa !== r.item.capa && g.drive.DriveApp.getFileById(arq1).isTrashed(), 'trocar a capa manda a antiga para a lixeira');
+  const r3 = P(g, 'salvarBiblioteca', { token, item: Object.assign({ id: r.item.id }, base) });
+  verificar(r3.ok && r3.item.capa === r2.item.capa, 'editar sem mexer na capa mantém a capa');
+  const arq2 = g.linhas('Biblioteca')[0].capa;
+  const r4 = P(g, 'salvarBiblioteca', { token, item: Object.assign({ id: r.item.id, tirarCapa: true }, base) });
+  verificar(r4.ok && r4.item.capa === '' && g.drive.DriveApp.getFileById(arq2).isTrashed(), 'tirar a capa apaga o arquivo');
+  P(g, 'salvarBiblioteca', { token, item: Object.assign({ id: r.item.id, capaDados: JPEG }, base) });
+  const arq3 = g.linhas('Biblioteca')[0].capa;
+  verificar(P(g, 'apagarBiblioteca', { token, id: r.item.id }).ok && g.drive.DriveApp.getFileById(arq3).isTrashed(), 'tirar o conteúdo do site apaga também a capa');
+});
+
 terminar();

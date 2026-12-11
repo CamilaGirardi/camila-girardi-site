@@ -427,3 +427,7 @@ h3.sub { margin: 18px 0 6px; }
 details.previa { border: 1px solid var(--areia, #E8DCCD); border-radius: 12px; padding: 10px 14px; margin: 4px 0 8px; background: #FFFCF8; }
 details.previa summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
 details.previa p { margin: 8px 0 0; font-size: .92rem; }
+.bib-miniatura { width: 44px; height: 55px; border-radius: 8px; object-fit: cover; flex: 0 0 auto; background: var(--areia, #E8DCCD); display: inline-block; }
+.capa-escolha { display: flex; gap: 14px; align-items: flex-start; }
+.capa-escolha img { width: 96px; height: 120px; object-fit: cover; border-radius: 10px; border: 1px solid var(--areia, #E8DCCD); }
+.capa-escolha label.bt { cursor: pointer; }

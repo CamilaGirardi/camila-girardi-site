@@ -6,7 +6,7 @@
   var ABAS = [['biblioteca', 'Biblioteca'], ['antes-depois', 'Antes e depois'], ['textos', 'Textos do site']];
   var area = null, aba = 'biblioteca', bib = null, gal = null, cfg = null, erro = '', filtroTema = '';
   var MSG = { rede: 'Sem internet: tente de novo quando voltar.', permissao: 'Só a administradora mexe no site.', repetido: 'Este conteúdo já está na biblioteca.', limite: 'Chegou ao limite de itens.' };
-  var ROT = { link: 'Link do Instagram', titulo: 'Título', tema: 'Tema', procedimentoId: 'Procedimento', autorizacao: 'Autorização' };
+  var ROT = { capa: 'Capa (use uma foto JPG ou PNG)', link: 'Link do Instagram', titulo: 'Título', tema: 'Tema', procedimentoId: 'Procedimento', autorizacao: 'Autorização' };
 
   function procs() { return (P.catalogo().procedimentos || []).filter(function (p) { return p.ativo !== false; }); }
   function nomeProc(id) { var p = procs().filter(function (x) { return x.id === id; })[0]; return p ? p.nome : ''; }
@@ -41,12 +41,28 @@
       '<div class="filtros"><button type="button" class="bt" data-novo-bib>+ Adicionar conteúdo</button>' +
       (temas.length ? '<label class="campo" style="margin:0;flex:0 1 220px"><span class="visually-hidden">Tema</span><select data-filtro-tema><option value="">Todos os temas</option>' + temas.map(function (t) { return '<option' + (t === filtroTema ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></label>' : '') + '</div>' +
       '<div class="cartao"><div class="lista-linhas">' + (lista.length ? lista.map(function (i) {
-        return '<div><div style="flex:1 1 240px;min-width:0"><b>' + esc(i.titulo) + '</b><div class="pequeno suave">' + P.brCurta(i.data) + (i.resumo ? ' · ' + esc(i.resumo) : '') + '</div></div>' +
+        return '<div>' + (i.capa ? '<img class="bib-miniatura" src="' + esc(i.capa) + '" alt="" width="44" height="55" loading="lazy">' : '<span class="bib-miniatura bib-miniatura--vazia" title="Sem capa"></span>') + '<div style="flex:1 1 200px;min-width:0"><b>' + esc(i.titulo) + '</b><div class="pequeno suave">' + P.brCurta(i.data) + (i.resumo ? ' · ' + esc(i.resumo) : '') + '</div></div>' +
           '<span class="selo selo--cinza">' + (i.tipo === 'reel' ? 'Reel' : 'Post') + '</span><span class="selo">' + esc(i.tema) + '</span>' +
           (i.procedimentoId ? '<span class="selo selo--cinza">' + esc(nomeProc(i.procedimentoId) || i.procedimentoId) + '</span>' : '') +
           (i.destaque ? '<span class="selo selo--verde">Destaque</span>' : '') +
           '<a class="bt bt--link" href="' + esc(i.link) + '" target="_blank" rel="noopener">Abrir</a><button type="button" class="bt bt--link" data-editar-bib="' + esc(i.id) + '">Editar</button></div>';
       }).join('') : '<p class="vazio">' + (itens.length ? 'Nada neste tema.' : 'A biblioteca ainda está vazia. Comece pelos posts que mais explicam os procedimentos.') + '</p>') + '</div></div>';
+  }
+  // reduz a imagem escolhida para no máximo `lado` px (JPEG), para a capa ficar leve no site
+  function reduzirImagem(arquivo, lado) {
+    return new Promise(function (ok, falha) {
+      var url = URL.createObjectURL(arquivo), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
+        cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+        var q = 0.82, d = cv.toDataURL('image/jpeg', q);
+        while (d.length > 1300000 && q > 0.4) { q -= 0.12; d = cv.toDataURL('image/jpeg', q); }
+        ok(d);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); falha(); };
+      img.src = url;
+    });
   }
   function editarBib(i) {
     i = i || { destaque: false, data: P.hoje() };
@@ -61,10 +77,22 @@
       '<label class="campo"><span>Procedimento ligado (opcional)</span><select name="procedimentoId">' + opcoesProc(i.procedimentoId, 'Nenhum') + '</select></label>' +
       '<label class="campo"><span>Data do post</span><input name="data" type="date" value="' + esc(i.data || '') + '"></label>' +
       '<label class="marcar" style="align-self:end"><input type="checkbox" name="destaque"' + (i.destaque ? ' checked' : '') + '><span>Destaque (aparece no início do site)</span></label>' +
+      '<div class="campo inteiro"><span>Capa (a imagem que aparece no site antes de tocar)</span><div class="capa-escolha">' +
+      '<img data-capa-previa alt="Prévia da capa" width="96" height="120"' + (i.capa ? ' src="' + esc(i.capa) + '"' : ' hidden') + '>' +
+      '<div><label class="bt bt--contorno bt--pequeno"><input type="file" accept="image/*" data-capa-arquivo class="visually-hidden">' + (i.capa ? 'Trocar a capa' : 'Escolher a capa') + '</label>' +
+      (i.capa ? ' <button type="button" class="bt bt--link bt--pequeno" data-capa-tirar>Tirar a capa</button>' : '') +
+      '<p class="pequeno suave" style="margin:6px 0 0">Use um print da capa do vídeo ou a foto do post. Sem capa, aparece o desenho da marca.</p></div></div></div>' +
       '<div class="erro-form inteiro" data-erro hidden></div>' +
       '<div class="botoes inteiro">' + (i.id ? '<button type="button" class="bt bt--link" data-excluir style="margin-right:auto">Tirar do site</button>' : '') + '<button type="button" class="bt bt--contorno" data-cancelar>Cancelar</button><button class="bt" type="submit">Salvar</button></div></form>' });
-    var form = j.el.querySelector('form'), er = j.el.querySelector('[data-erro]');
+    var form = j.el.querySelector('form'), er = j.el.querySelector('[data-erro]'), capaDados = '', tirarCapa = false;
     j.el.querySelector('[data-cancelar]').addEventListener('click', j.fechar);
+    var previa = j.el.querySelector('[data-capa-previa]');
+    j.el.querySelector('[data-capa-arquivo]').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      reduzirImagem(f, 900).then(function (d) { capaDados = d; tirarCapa = false; previa.src = d; previa.hidden = false; }, function () { P.aviso('Não consegui abrir essa imagem. Tente outra.', { erro: true }); });
+    });
+    var tc = j.el.querySelector('[data-capa-tirar]');
+    if (tc) tc.addEventListener('click', function () { capaDados = ''; tirarCapa = true; previa.hidden = true; tc.hidden = true; });
     var ex = j.el.querySelector('[data-excluir]');
     if (ex) ex.addEventListener('click', function () {
       P.confirmar('Tirar do site', 'O conteúdo sai da biblioteca do site (no Instagram ele continua). Continuar?', 'Tirar do site', true).then(function (sim) {
@@ -79,6 +107,7 @@
       e.preventDefault();
       var d = P.dadosForm(form), bt = form.querySelector('[type=submit]');
       d.destaque = form.destaque.checked; if (i.id) d.id = i.id;
+      if (capaDados) d.capaDados = capaDados; else if (tirarCapa) d.tirarCapa = true;
       er.hidden = true; bt.disabled = true;
       P.chamar('salvarBiblioteca', { item: d }).then(function (r) {
         bt.disabled = false;
