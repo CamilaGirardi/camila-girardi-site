@@ -97,14 +97,14 @@ const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOSt
     let pg = await abrir(ctx, '/gestao/');
     await pg.waitForFunction(() => document.querySelector('form[data-etapa="senha"] [type=submit]').textContent.includes('e-mail'));
     verificar(!(await pg.isVisible('form[data-etapa="senha"] [name="senha"]')), 'a senha some da tela de entrada');
-    verificar((await pg.textContent('.versao')).includes('V1.18'), 'versão V1.18 na entrada');
+    verificar((await pg.textContent('.versao')).includes('V1.19'), 'versão V1.19 na entrada');
     await pg.fill('form[data-etapa="senha"] [name="email"]', 'estranha@example.com');
     await pg.click('form[data-etapa="senha"] [type="submit"]');
     await pg.waitForSelector('[data-erro]:not([hidden])');
     verificar((await pg.textContent('[data-erro]')).includes('não tem acesso'), 'e-mail de fora: mensagem clara');
     await pg.screenshot({ path: path.join(SAIDA, 'etapa6-entrada-computador.png') });
     await entrar(pg, C);
-    verificar((await pg.textContent('.menu .rodape')).includes('V1.18'), 'versão V1.18 no painel');
+    verificar((await pg.textContent('.menu .rodape')).includes('V1.19'), 'versão V1.19 no painel');
 
     console.log('Início: metas e alertas');
     await pg.waitForSelector('[role="progressbar"]');
@@ -199,7 +199,7 @@ const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOSt
     await conferir(pg, 'Documentos/recibo');
     await pg.screenshot({ path: path.join(SAIDA, 'etapa6-recibo-computador.png'), fullPage: true });
     await ir(pg, 'documentos/consentimento/' + ag.clienteId, '.documento');
-    verificar(!!(await pg.$('.documento .placeholder')), 'termo com o espaço reservado do texto da Camila');
+    verificar(!(await pg.$('.documento .placeholder')) && /não há garantia de resultado/.test(await pg.textContent('.documento')), 'termo com o texto-base pronto (sem espaço reservado)');
     await conferir(pg, 'Documentos/termo');
 
     console.log('Financeiro: despesas fixas');

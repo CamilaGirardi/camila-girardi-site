@@ -103,7 +103,7 @@ if (!S.temCodigo()) { console.log('FALHA  código do servidor não encontrado em
     await pg.check('[name="aceite"]');
     await pg.click('[type="submit"]');
     await pg.waitForSelector('[data-ok]:not([hidden])');
-    verificar(JSON.parse(g.linhas('Anamneses')[0].respostas)['pergunta-sobre-saude-1'] === 'Sem alergias', 'respostas gravadas na planilha');
+    verificar(JSON.parse(g.linhas('Anamneses')[0].respostas)['saude-condicoes'] === 'Sem alergias', 'respostas gravadas na planilha');
     await pg.close();
 
     console.log('Sinal via Pix no agendamento');

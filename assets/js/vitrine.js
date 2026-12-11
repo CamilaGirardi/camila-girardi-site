@@ -4,7 +4,8 @@
   'use strict';
   var CG = window.CG || {}, esc = window.CGEsc, raiz = document.body.getAttribute('data-raiz') || './';
   var alvos = document.querySelectorAll('[data-vitrine]');
-  if (!alvos.length || !CG.api) return;
+  var SLOTS = '[data-dado],[data-dado-se],[data-dado-lista],[data-politica],[data-pagamento],[data-proc-sessoes],[data-proc-faq-sessoes],[data-proc-rotina],[data-link-avaliar],[data-validade-vale]';
+  if ((!alvos.length && !document.querySelector(SLOTS)) || !CG.api) return;
 
   var CHAVE = 'cg-vitrine-' + (CG.versao || '');
   function buscar() {
@@ -92,12 +93,71 @@
     mostrarBloco(el);
   }
 
+  // ---- dados da Camila (painel › Site › Textos) que completam as frases prontas do site
+  function linhas(t) { return String(t || '').split('\n').map(function (x) { return x.replace(/^[-•\s]+/, '').trim(); }).filter(function (x) { return x; }); }
+  function juntarE(l) { return l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1]; }
+  function ponto(t) { t = String(t || '').trim(); return t && !/[.!?…]$/.test(t) ? t + '.' : t; }
+  function textoSobre(d) {
+    var p1 = 'A Camila Girardi é enfermeira esteta, registrada no ' + (CG.conselho || 'COREN-PR') + (d.graduacao ? ', formada em ' + d.graduacao : '') +
+      (d.anos ? ', e atua na estética há ' + d.anos + (d.anos === '1' ? ' ano' : ' anos') : '') + '. Atende em Cascavel, sempre com hora marcada' +
+      (d.atendidas ? ', e já acompanhou mais de ' + d.atendidas + ' clientes' : '') + '.';
+    var esp = linhas(d.especializacoes);
+    var p2 = (esp.length ? 'Tem especialização em ' + juntarE(esp) + '. ' : '') +
+      (d.foco ? 'O foco do trabalho dela é ' + ponto(d.foco.charAt(0).toLowerCase() + d.foco.slice(1)) : 'O trabalho dela une o conhecimento da enfermagem ao cuidado estético: cada atendimento começa por uma conversa para entender a sua pele, a sua rotina e o que você espera.');
+    var p3 = d.motivo ? 'Nas palavras dela: “' + d.motivo.replace(/[“”"]/g, '') + '”' : 'O compromisso é indicar só o que faz sentido para você, com segurança, técnica e respeito à sua naturalidade.';
+    return [p1, p2, p3].join('\n');
+  }
+  function textoPagamento(pg) {
+    if (!pg) return '';
+    var l = [];
+    if (pg.pix) l.push('Pix');
+    if (pg.dinheiro) l.push('dinheiro');
+    if (pg.debito && pg.credito) l.push('cartão de débito e de crédito'); else if (pg.debito) l.push('cartão de débito'); else if (pg.credito) l.push('cartão de crédito');
+    if (!l.length) return '';
+    var t = 'Aceitamos ' + juntarE(l);
+    if (pg.credito && Number(pg.parcelas) > 1) t += ', com parcelamento em até ' + Number(pg.parcelas) + 'x no cartão';
+    return t + '.';
+  }
+  function textoSessoes(x) {
+    if (!x || !x.sessoes) return '';
+    return 'Em geral, o tratamento tem ' + x.sessoes + (x.intervalo ? ', com intervalo de ' + x.intervalo + ' entre elas' : '') + '. O número exato é definido com você na avaliação.';
+  }
+  function preencherDados(v) {
+    var d = v.dados || {}, pol = v.politica || {}, todos = function (sel, fn) { document.querySelectorAll(sel).forEach(fn); };
+    todos('[data-dado]', function (el) { var k = el.getAttribute('data-dado'); if (d[k]) el.textContent = d[k]; });
+    todos('[data-dado-se]', function (el) { if (d[el.getAttribute('data-dado-se')]) el.hidden = false; });
+    todos('[data-dado-lista]', function (el) {
+      var l = linhas(d[el.getAttribute('data-dado-lista')]); if (!l.length) return;
+      l.forEach(function (x) { var li = document.createElement('li'); li.textContent = x; el.parentNode.insertBefore(li, el); });
+    });
+    todos('[data-politica="remarcarHoras"]', function (el) { if (pol.remarcarHoras) el.textContent = pol.remarcarHoras; });
+    todos('[data-politica="atraso"]', function (el) {
+      if (d.toleranciaMin) el.textContent = 'Chegue com alguns minutos de antecedência. A tolerância de atraso é de ' + Number(d.toleranciaMin) + ' minutos: depois disso, o atendimento pode ser encurtado ou remarcado, para não atrasar quem vem depois. Se for se atrasar, avise pelo WhatsApp.';
+    });
+    todos('[data-politica="sinal"]', function (el) {
+      if (d.sinal === 'credito') el.textContent = 'Quando o agendamento tem sinal, ele garante o seu horário e é descontado do valor no dia. Se você remarcar dentro do prazo, ele vale para o novo horário. Em caso de falta sem aviso, o valor do sinal fica como crédito para um novo agendamento.';
+    });
+    var pgt = textoPagamento(d.pagamento);
+    if (pgt) todos('[data-pagamento]', function (el) { el.textContent = pgt; el.hidden = false; var b = el.closest('[data-pagamento-bloco]'); if (b) b.hidden = false; });
+    var procs = d.proc || {};
+    todos('[data-proc-sessoes],[data-proc-faq-sessoes]', function (el) {
+      var t = textoSessoes(procs[el.getAttribute('data-proc-sessoes') || el.getAttribute('data-proc-faq-sessoes')]); if (t) el.textContent = t;
+    });
+    todos('[data-proc-rotina]', function (el) { var x = procs[el.getAttribute('data-proc-rotina')]; if (x && x.rotina) el.textContent = ponto(x.rotina); });
+    if (v.avaliarGoogle) todos('[data-link-avaliar]', function (el) { el.href = v.avaliarGoogle; el.hidden = false; });
+    if (v.validadeValeMeses) todos('[data-validade-vale]', function (el) { el.textContent = v.validadeValeMeses; });
+  }
+
   buscar().then(function (v) {
     if (!v || !v.ok) return;
+    preencherDados(v);
+    var d = v.dados || {}, montado = !(v.sobre && v.sobre.texto) && (d.anos || d.graduacao || d.foco || d.motivo || d.especializacoes || d.atendidas);
     alvos.forEach(function (el) {
       var tipo = el.getAttribute('data-vitrine');
+      var formacao = v.sobre && v.sobre.formacao.length ? v.sobre.formacao : (d.graduacao ? ['Graduação em ' + d.graduacao] : []).concat(linhas(d.especializacoes));
       if (tipo === 'sobre' && v.sobre && v.sobre.texto) el.innerHTML = paragrafos(v.sobre.texto);
-      else if (tipo === 'formacao' && v.sobre && v.sobre.formacao.length) { el.innerHTML = v.sobre.formacao.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join(''); mostrarBloco(el); }
+      else if (tipo === 'sobre' && montado) el.innerHTML = paragrafos(textoSobre(d));
+      else if (tipo === 'formacao' && formacao.length) { el.innerHTML = formacao.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join(''); mostrarBloco(el); }
       else if (tipo === 'depoimentos' && v.depoimentos && v.depoimentos.length) {
         el.innerHTML = v.depoimentos.map(function (d) { return '<blockquote class="cartao"><p>“' + esc(d.texto) + '”</p><footer>— ' + esc(d.nome) + '</footer></blockquote>'; }).join('');
       } else if (tipo === 'biblioteca') biblioteca(el, v);

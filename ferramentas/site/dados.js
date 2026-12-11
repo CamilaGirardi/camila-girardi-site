@@ -126,39 +126,43 @@ const glossario = [
 
 const conteudos = [
   {
-    slug: 'o-que-esperar-da-primeira-avaliacao', titulo: 'O que esperar da sua primeira avaliação', data: '2026-12-07', rascunho: true,
+    slug: 'o-que-esperar-da-primeira-avaliacao', titulo: 'O que esperar da sua primeira avaliação', data: '2026-12-07',
     resumo: 'Como funciona a conversa inicial e por que ela vem antes de qualquer procedimento.',
     corpo: [
       'A avaliação é o primeiro passo de qualquer cuidado. É nela que a Camila escuta o que te incomoda, entende a sua rotina e analisa a sua pele com calma.',
       'Antes do dia marcado, você recebe um link para responder a pré-anamnese pelo celular. Assim a conversa rende mais e nada importante fica de fora.',
       'No final, você sai sabendo quais caminhos fazem sentido para você, os cuidados de cada um e os valores, sem compromisso.',
-      '[Texto em revisão pela Camila.]',
+      'Leve para a avaliação as suas dúvidas, a lista dos medicamentos e cosméticos que você usa e, se tiver, fotos de como a pele estava antes. Venha sem maquiagem na região que vai ser avaliada.',
+      'Se algum procedimento for indicado, a Camila explica como ele funciona, quantas sessões costuma levar, os cuidados antes e depois e o que esperar do resultado. Você decide com calma, no seu tempo.',
     ],
   },
   {
-    slug: 'protetor-solar-no-dia-a-dia', titulo: 'Protetor solar no dia a dia', data: '2026-12-07', rascunho: true,
+    slug: 'protetor-solar-no-dia-a-dia', titulo: 'Protetor solar no dia a dia', data: '2026-12-07',
     resumo: 'Por que a fotoproteção faz parte de qualquer cuidado com a pele.',
     corpo: [
       'O sol está presente mesmo em dias nublados e dentro de casa, perto de janelas. Por isso o protetor solar entra na rotina todos os dias.',
       'Depois de procedimentos como peelings e lasers, a pele costuma ficar mais sensível, e a proteção ganha ainda mais importância.',
-      '[Orientações da Camila sobre quantidade, reaplicação e escolha do protetor.]',
+      'A quantidade faz diferença: para o rosto, o pescoço e as orelhas, a referência mais usada é o equivalente a duas linhas de protetor no comprimento de dois dedos. Pouco produto protege bem menos do que diz a embalagem.',
+      'Reaplique a cada duas ou três horas quando estiver ao ar livre, e sempre depois de suar muito ou entrar na água. Sobre a maquiagem, os protetores em bastão, pó ou spray facilitam a reaplicação.',
+      'O melhor protetor é aquele que você gosta de usar todos os dias. Prefira fator 30 ou mais, com proteção contra raios UVA e UVB. Para quem tem manchas, as versões com cor ajudam a proteger também da luz visível. Na avaliação, a Camila indica a textura certa para a sua pele.',
     ],
   },
   {
-    slug: 'por-que-a-avaliacao-vem-antes', titulo: 'Por que a avaliação vem antes do procedimento', data: '2026-12-07', rascunho: true,
+    slug: 'por-que-a-avaliacao-vem-antes', titulo: 'Por que a avaliação vem antes do procedimento', data: '2026-12-07',
     resumo: 'Cada pele é única: a indicação certa depende de uma conversa individual.',
     corpo: [
       'Duas pessoas com a mesma queixa podem precisar de cuidados diferentes. Histórico de saúde, uso de medicamentos e rotina mudam tudo.',
       'Na avaliação, a Camila confere se há alguma contraindicação e monta um plano que respeita a sua individualidade.',
-      '[Texto em revisão pela Camila.]',
+      'Algumas situações pedem para adiar ou trocar o procedimento: gestação e amamentação, infecções ou feridas na região, alguns tratamentos com medicamentos e doenças que interferem na cicatrização. Por isso a pré-anamnese e a conversa vêm sempre primeiro.',
+      'A avaliação também alinha expectativas. Você entende o que cada procedimento pode e não pode fazer, quantas sessões costuma levar e quais cuidados vêm depois. Resultado bonito é resultado planejado.',
     ],
   },
 ];
 
 const faq = [
-  { p: 'Preciso passar por avaliação antes?', r: 'Na maioria dos casos, sim. A avaliação é o momento de entender a sua pele, o seu histórico e indicar o cuidado certo. [Confirmar com a Camila quais procedimentos dispensam avaliação.]' },
+  { p: 'Preciso passar por avaliação antes?', r: 'Na maioria dos casos, sim. A avaliação é o momento de entender a sua pele, o seu histórico e indicar o cuidado certo. Se você já é cliente e vai repetir um procedimento, a Camila orienta se é preciso uma nova avaliação.' },
   { p: 'Quanto tempo dura cada procedimento?', r: 'Cada procedimento tem o tempo reservado na agenda indicado na página dele. O tempo pode variar conforme o caso.' },
-  { p: 'Quais as formas de pagamento?', r: '[Formas de pagamento aceitas pela clínica: Pix, cartão, parcelamento…]' },
+  { p: 'Quais as formas de pagamento?', r: 'As formas de pagamento e as condições de parcelamento são informadas no agendamento e na avaliação.', pagamento: true },
   { p: 'Como remarcar ou cancelar?', r: 'Pelo WhatsApp ou pelos links do e-mail de lembrete. Veja a Política de faltas e cancelamento.' },
   { p: 'O atendimento é só com hora marcada?', r: 'Sim. Todos os atendimentos são com hora marcada, para que cada pessoa tenha o tempo e a atenção que merece.' },
 ];

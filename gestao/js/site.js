@@ -138,13 +138,117 @@
       '<div class="filtros" style="margin:0"><label class="campo" style="flex:1 1 200px;margin:0"><span>Nome como aparece (ex.: Ana P.)</span><input data-dep-nome maxlength="60" value="' + esc(d.nome || '') + '"></label>' +
       '<button type="button" class="bt bt--link" data-tirar-dep>Tirar</button></div></fieldset>';
   }
+  // ---- Seus dados: a Camila preenche só os dados e o site completa as frases prontas
+  var dadosProc = null, procSel = '';
+  function dadosSite() { try { var o = JSON.parse(valorCfg('dadosSite') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+  function paginasProc() {
+    var vistos = {}, l = [];
+    ((window.CG && CG.procedimentos) || []).forEach(function (p) { if (!vistos[p.slug] && !/^avaliacao|^retorno/.test(p.slug)) { vistos[p.slug] = 1; l.push({ slug: p.slug, nome: String(p.nome).split(' — ')[0] }); } });
+    return l;
+  }
+  function linhasTxt(t) { return String(t || '').split('\n').map(function (x) { return x.replace(/^[-•\s]+/, '').trim(); }).filter(function (x) { return x; }); }
+  function juntarE(l) { return l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1]; }
+  // mesma montagem do site (assets/js/vitrine.js)
+  function previaSobre(d) {
+    var p1 = 'A Camila Girardi é enfermeira esteta, registrada no ' + ((window.CG && CG.conselho) || 'COREN-PR') + (d.graduacao ? ', formada em ' + d.graduacao : '') +
+      (d.anos ? ', e atua na estética há ' + d.anos + (d.anos === '1' ? ' ano' : ' anos') : '') + '. Atende em Cascavel, sempre com hora marcada' + (d.atendidas ? ', e já acompanhou mais de ' + d.atendidas + ' clientes' : '') + '.';
+    var esp = linhasTxt(d.especializacoes), foco = String(d.foco || '').trim();
+    var p2 = (esp.length ? 'Tem especialização em ' + juntarE(esp) + '. ' : '') + (foco ? 'O foco do trabalho dela é ' + foco.charAt(0).toLowerCase() + foco.slice(1) + (/[.!?…]$/.test(foco) ? '' : '.') : 'O trabalho dela une o conhecimento da enfermagem ao cuidado estético: cada atendimento começa por uma conversa para entender a sua pele, a sua rotina e o que você espera.');
+    var p3 = d.motivo ? 'Nas palavras dela: “' + String(d.motivo).replace(/[“”"]/g, '') + '”' : 'O compromisso é indicar só o que faz sentido para você, com segurança, técnica e respeito à sua naturalidade.';
+    return [p1, p2, p3];
+  }
+  function campo(nome, rotulo, valor, extra) { return '<label class="campo"><span>' + rotulo + '</span><input name="' + nome + '" value="' + esc(valor || '') + '"' + (extra || '') + '></label>'; }
+  function area_(nome, rotulo, valor, ph) { return '<label class="campo"><span>' + rotulo + '</span><textarea name="' + nome + '" rows="3" maxlength="800" placeholder="' + esc(ph || '') + '">' + esc(valor || '') + '</textarea></label>'; }
+  function camposProc() {
+    var x = (dadosProc || {})[procSel] || {};
+    return procSel ? '<div class="grade-form" data-proc-campos>' +
+      campo('pSessoes', 'Número de sessões', x.sessoes, ' maxlength="80" placeholder="Ex.: 3 a 4 sessões"') +
+      campo('pIntervalo', 'Intervalo entre as sessões', x.intervalo, ' maxlength="80" placeholder="Ex.: 30 dias"') +
+      '<label class="campo inteiro"><span>Volta à rotina</span><input name="pRotina" value="' + esc(x.rotina || '') + '" maxlength="240" placeholder="Ex.: No mesmo dia, evitando sol e academia por 48 horas."></label></div>' : '';
+  }
+  function resumoProcs() {
+    var l = paginasProc().filter(function (p) { return (dadosProc || {})[p.slug]; });
+    return l.length ? '<p class="pequeno suave" data-procs-preenchidos>Já preenchidos: ' + l.map(function (p) { return esc(p.nome); }).join(', ') + '.</p>' : '<p class="pequeno suave" data-procs-preenchidos>Nenhum procedimento preenchido ainda: o site mostra “definido na avaliação”.</p>';
+  }
+  function formDados() {
+    var d = dadosSite(), pg = d.pagamento || {};
+    if (!dadosProc) dadosProc = JSON.parse(JSON.stringify(d.proc || {}));
+    var marca = function (k, t) { return '<label class="marcar"><input type="checkbox" name="pg-' + k + '"' + (pg[k] ? ' checked' : '') + '><span>' + t + '</span></label>'; };
+    return '<form class="cartao" data-form-dados novalidate><h2>Seus dados</h2>' +
+      '<p class="pequeno suave">Os textos do site já estão prontos. Preencha só os seus dados: o site completa as frases sozinho. O que ficar vazio não aparece.</p>' +
+      '<h3 class="sub">Sobre você</h3><div class="grade-form">' +
+      campo('anos', 'Anos de experiência na estética', d.anos, ' inputmode="numeric" maxlength="2" placeholder="Ex.: 8"') +
+      campo('atendidas', 'Clientes já atendidas (aproximado)', d.atendidas, ' maxlength="20" placeholder="Ex.: 2.000"') +
+      campo('graduacao', 'Graduação', d.graduacao, ' maxlength="160" placeholder="Ex.: Enfermagem pela Unioeste"') +
+      '</div>' +
+      area_('especializacoes', 'Especializações e cursos (um por linha)', d.especializacoes, 'Ex.: Estética Avançada\nHarmonização Orofacial') +
+      campo('foco', 'Foco do seu trabalho', d.foco, ' maxlength="240" placeholder="Ex.: resultados naturais, que respeitam os traços de cada mulher"') +
+      area_('motivo', 'Uma frase sua (por que você faz o que faz)', d.motivo, 'Ex.: Gosto de ver a cliente se reconhecendo no espelho, só que mais descansada.') +
+      '<details class="previa" data-previa-sobre' + (valorCfg('sobreTexto') ? '' : ' open') + '><summary>Como a apresentação fica no site</summary>' +
+      (valorCfg('sobreTexto') ? '<p class="pequeno suave">Você escreveu uma apresentação própria (logo abaixo): ela é a que aparece. Apague-a para usar a montada com os seus dados.</p>' : '') +
+      '<div data-previa-texto>' + previaSobre(d).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div></details>' +
+      '<h3 class="sub">Primeira visita</h3>' +
+      campo('estacionamento', 'Estacionamento', d.estacionamento, ' maxlength="240" placeholder="Ex.: vagas gratuitas em frente ao prédio"') +
+      area_('levar', 'Outros itens para trazer (um por linha)', d.levar, 'Ex.: Óculos de sol, para depois do procedimento') +
+      '<h3 class="sub">Formas de pagamento</h3><div class="linha-acoes" style="flex-wrap:wrap;gap:6px 18px">' + marca('pix', 'Pix') + marca('debito', 'Cartão de débito') + marca('credito', 'Cartão de crédito') + marca('dinheiro', 'Dinheiro') + '</div>' +
+      campo('parcelas', 'Parcela no cartão em até (vezes)', pg.parcelas, ' inputmode="numeric" maxlength="2" placeholder="Ex.: 3"') +
+      '<h3 class="sub">Atrasos e faltas</h3><div class="grade-form">' +
+      campo('toleranciaMin', 'Tolerância de atraso (minutos)', d.toleranciaMin, ' inputmode="numeric" maxlength="2" placeholder="Ex.: 15"') +
+      '<label class="campo"><span>Falta sem aviso: o sinal…</span><select name="sinal"><option value=""' + (d.sinal !== 'credito' ? ' selected' : '') + '>não é devolvido</option><option value="credito"' + (d.sinal === 'credito' ? ' selected' : '') + '>vira crédito para outro horário</option></select></label></div>' +
+      '<p class="pequeno suave">O prazo para remarcar sem custo (' + esc(valorCfg('prazoRemarcarHoras') || '24') + ' horas) vem de Configurações.</p>' +
+      '<h3 class="sub">Por procedimento</h3><p class="pequeno suave">Sessões, intervalo e volta à rotina aparecem na página de cada procedimento.</p>' +
+      '<label class="campo"><span>Procedimento</span><select name="procSel" data-proc-sel><option value="">Escolha…</option>' + paginasProc().map(function (p) { return '<option value="' + esc(p.slug) + '"' + (p.slug === procSel ? ' selected' : '') + '>' + esc(p.nome) + '</option>'; }).join('') + '</select></label>' +
+      '<div data-proc-area>' + camposProc() + '</div>' + resumoProcs() +
+      '<div class="erro-form" data-erro hidden></div><div class="botoes"><button class="bt" type="submit">Salvar meus dados</button></div></form>';
+  }
+  function guardarProc(form) {
+    if (!procSel || !form.pSessoes) return;
+    var x = { sessoes: form.pSessoes.value.trim(), intervalo: form.pIntervalo.value.trim(), rotina: form.pRotina.value.trim() };
+    Object.keys(x).forEach(function (k) { if (!x[k]) delete x[k]; });
+    if (Object.keys(x).length) dadosProc[procSel] = x; else delete dadosProc[procSel];
+  }
+  function lerDados(form) {
+    guardarProc(form);
+    var d = {};
+    ['anos', 'atendidas', 'graduacao', 'especializacoes', 'foco', 'motivo', 'estacionamento', 'levar', 'toleranciaMin'].forEach(function (k) { var v = form[k].value.trim(); if (v) d[k] = v; });
+    if (form.sinal.value) d.sinal = form.sinal.value;
+    var pg = {};
+    ['pix', 'debito', 'credito', 'dinheiro'].forEach(function (k) { if (form['pg-' + k].checked) pg[k] = true; });
+    if (form.parcelas.value.trim()) pg.parcelas = form.parcelas.value.trim();
+    if (Object.keys(pg).length) d.pagamento = pg;
+    if (Object.keys(dadosProc || {}).length) d.proc = dadosProc;
+    return d;
+  }
+  function salvarDados(form) {
+    var er = form.querySelector('[data-erro]'); er.hidden = true;
+    P.$$('[aria-invalid]', form).forEach(function (i) { i.removeAttribute('aria-invalid'); });
+    var d = lerDados(form), ruim = ['anos', 'toleranciaMin'].filter(function (k) { return d[k] && !/^\d{1,2}$/.test(d[k]); });
+    if (d.pagamento && d.pagamento.parcelas && !/^\d{1,2}$/.test(d.pagamento.parcelas)) ruim.push('parcelas');
+    if (ruim.length) { ruim.forEach(function (k) { form[k].setAttribute('aria-invalid', 'true'); }); er.textContent = 'Use só números em: ' + ruim.map(function (k) { return { anos: 'anos de experiência', toleranciaMin: 'tolerância', parcelas: 'parcelas' }[k]; }).join(', ') + '.'; er.hidden = false; form[ruim[0]].focus(); return; }
+    var txt = Object.keys(d).length ? JSON.stringify(d) : '';
+    if (txt === (valorCfg('dadosSite') ? JSON.stringify(dadosSite()) : '')) { P.aviso('Nada mudou.'); return; }
+    var bt = form.querySelector('[type=submit]'); bt.disabled = true;
+    P.chamar('salvarConfig', { valores: { dadosSite: txt } }).then(function (r) {
+      bt.disabled = false;
+      if (r.ok) {
+        (cfg || []).forEach(function (c) { if (c.chave === 'dadosSite') c.valor = txt; });
+        if (!(cfg || []).some(function (c) { return c.chave === 'dadosSite'; })) cfg.push({ chave: 'dadosSite', valor: txt });
+        P.aviso('Seus dados foram salvos. Aparecem no site em até 10 minutos.'); return;
+      }
+      er.textContent = r.erro === 'rede' ? MSG.rede : 'Não foi possível salvar: confira os campos.'; er.hidden = false;
+    });
+  }
+
   function textos() {
     if (!cfg) return '<p class="suave">Carregando…</p>';
+    return formDados() + formTextos();
+  }
+  function formTextos() {
     var deps = depoimentos();
     return '<form class="cartao" data-form-textos novalidate><h2>Sobre a Camila</h2>' +
-      '<p class="pequeno suave">Aparece no início do site e na página “Sobre”. Enquanto estiver vazio, o site mostra um espaço reservado.</p>' +
-      '<label class="campo"><span>Apresentação (formação, experiência, o seu jeito de cuidar)</span><textarea name="sobreTexto" maxlength="3000" rows="7">' + esc(valorCfg('sobreTexto')) + '</textarea></label>' +
-      '<label class="campo"><span>Formação e cursos (um por linha)</span><textarea name="sobreFormacao" maxlength="3000" rows="5" placeholder="Enfermagem — Universidade, ano&#10;Pós-graduação em Estética Avançada — Instituição, ano">' + esc(valorCfg('sobreFormacao')) + '</textarea></label>' +
+      '<p class="pequeno suave">Opcional. Se quiser escrever a sua apresentação do seu jeito, use o campo abaixo: ela substitui a apresentação montada com os seus dados. Vazio: vale a montada.</p>' +
+      '<label class="campo"><span>Apresentação escrita por você (opcional)</span><textarea name="sobreTexto" maxlength="3000" rows="7">' + esc(valorCfg('sobreTexto')) + '</textarea></label>' +
+      '<label class="campo"><span>Formação e cursos (um por linha; vazio: usa a graduação e as especializações acima)</span><textarea name="sobreFormacao" maxlength="3000" rows="5" placeholder="Enfermagem — Universidade, ano&#10;Pós-graduação em Estética Avançada — Instituição, ano">' + esc(valorCfg('sobreFormacao')) + '</textarea></label>' +
       '<h2 style="margin-top:20px">Avaliações das clientes</h2>' +
       '<p class="pequeno suave">Copie avaliações reais (do Google ou do WhatsApp) <strong>com a autorização da cliente</strong>. Use só o primeiro nome e a inicial. Até 8.</p>' +
       '<div data-deps>' + deps.map(function (d, i) { return linhaDep(d, i + 1); }).join('') + '</div>' +
@@ -207,14 +311,26 @@
         if (n + 1 >= 8) b.disabled = true;
       } else if (b.hasAttribute('data-tirar-dep')) { b.closest('[data-dep]').remove(); var mais = area.querySelector('[data-mais-dep]'); if (mais) mais.disabled = false; }
     });
-    area.addEventListener('change', function (e) { if (e.target.hasAttribute('data-filtro-tema')) { filtroTema = e.target.value; desenhar(); } });
-    area.addEventListener('submit', function (e) { e.preventDefault(); if (e.target.hasAttribute('data-form-textos')) salvarTextos(e.target); });
+    area.addEventListener('change', function (e) {
+      if (e.target.hasAttribute('data-filtro-tema')) { filtroTema = e.target.value; desenhar(); }
+      else if (e.target.hasAttribute('data-proc-sel')) {
+        var f = e.target.form; guardarProc(f); procSel = e.target.value;
+        f.querySelector('[data-proc-area]').innerHTML = camposProc();
+        f.querySelector('[data-procs-preenchidos]').outerHTML = resumoProcs();
+      }
+    });
+    area.addEventListener('input', function (e) {
+      var f = e.target.form; if (!f || !f.hasAttribute('data-form-dados') || !/^(anos|atendidas|graduacao|especializacoes|foco|motivo)$/.test(e.target.name)) return;
+      var d = {}; ['anos', 'atendidas', 'graduacao', 'especializacoes', 'foco', 'motivo'].forEach(function (k) { var v = f[k].value.trim(); if (v) d[k] = v; });
+      f.querySelector('[data-previa-texto]').innerHTML = previaSobre(d).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
+    });
+    area.addEventListener('submit', function (e) { e.preventDefault(); if (e.target.hasAttribute('data-form-textos')) salvarTextos(e.target); else if (e.target.hasAttribute('data-form-dados')) salvarDados(e.target); });
   }
   P.registrar('site', {
     titulo: 'Site',
     mostrar: function (el, args) {
       if (ABAS.some(function (a) { return a[0] === args[0]; })) aba = args[0];
-      bib = null; gal = null; cfg = null; erro = '';
+      bib = null; gal = null; cfg = null; erro = ''; dadosProc = null; procSel = '';
       area = document.createElement('div'); area.className = 'modulo'; el.appendChild(area); desenhar(); ligar(); carregar();
     },
   });

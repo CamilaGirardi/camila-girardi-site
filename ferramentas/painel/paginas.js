@@ -122,6 +122,7 @@ function painel(V) {
 </div>
 <script src="../assets/js/config.js?v=${V}"></script>
 <script src="js/nucleo.js?v=${V}"></script>
+<script src="js/textos.js?v=${V}"></script>
 <script src="js/inicio.js?v=${V}"></script>
 <script src="js/clientes.js?v=${V}"></script>
 <script src="js/agenda.js?v=${V}"></script>
@@ -172,7 +173,7 @@ self.addEventListener('fetch', (e) => {
 });
 `;
 }
-const MODULOS = ['nucleo', 'inicio', 'clientes', 'agenda', 'financeiro', 'regioes', 'fotos', 'atendimento', 'orcamentos', 'procedimentos', 'relacionamento', 'site', 'tarefas', 'controles', 'documentos', 'resultado', 'relatorios', 'parceria', 'calculadoras', 'configuracoes', 'lgpd', 'ajuda', 'iniciar', 'entrar'];
+const MODULOS = ['nucleo', 'textos', 'inicio', 'clientes', 'agenda', 'financeiro', 'regioes', 'fotos', 'atendimento', 'orcamentos', 'procedimentos', 'relacionamento', 'site', 'tarefas', 'controles', 'documentos', 'resultado', 'relatorios', 'parceria', 'calculadoras', 'configuracoes', 'lgpd', 'ajuda', 'iniciar', 'entrar'];
 
 module.exports = function gerarPainel(RAIZ, V) {
   const pasta = path.join(RAIZ, 'gestao');

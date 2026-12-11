@@ -424,3 +424,6 @@ h3.sub { margin: 18px 0 6px; }
 .dinheiro { position: relative; display: block; width: 100%; }
 .dinheiro::before { content: 'R$'; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--tinta-suave); font-size: 1rem; pointer-events: none; }
 .campo .dinheiro input, .dinheiro input { padding-left: 40px; font-variant-numeric: tabular-nums; }
+details.previa { border: 1px solid var(--areia, #E8DCCD); border-radius: 12px; padding: 10px 14px; margin: 4px 0 8px; background: #FFFCF8; }
+details.previa summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+details.previa p { margin: 8px 0 0; font-size: .92rem; }

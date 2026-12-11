@@ -1,5 +1,5 @@
 // Documentos: termo de consentimento, contrato de pacote, termo de uso de imagem, recibo e ficha de anamnese.
-// Imprimir ou salvar em PDF pelo navegador. Os textos clínicos e jurídicos ficam como espaço reservado até a Camila mandar o texto dela.
+// Imprimir ou salvar em PDF pelo navegador. Os textos-base (termo, contrato, uso de imagem e anamnese) vêm de ferramentas/site/textos.js.
 // Cada abertura com cliente escolhida fica registrada (quem abriu e quando).
 (function () {
   'use strict';
@@ -14,7 +14,8 @@
   ];
   function nomeTipo(t) { var x = TIPOS.filter(function (a) { return a[0] === t; })[0]; return x ? x[1] : ''; }
   function cfg() { return P.catalogo().config || {}; }
-  function reservado(o) { return '<p><span class="placeholder">[' + esc(o) + ' — texto da Camila]</span></p>'; }
+  var TX = window.CGTextos || { anamnese: {}, grupos: [], termo: [], termoImagem: [], contrato: [] };
+  function paragrafos(l) { return l.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join(''); }
   function extenso(n) { return P.moeda(n); }
 
   function cabecalho(titulo) {
@@ -39,19 +40,19 @@
       var ag = ref && P.item('agendamentos', ref);
       return cabecalho('Termo de consentimento livre e esclarecido') + dadosCliente(c) +
         '<p><b>Procedimento:</b> ' + esc(ag ? ag.procedimento + ' — ' + P.br(ag.data) : '______________________________') + '</p>' +
-        reservado('Explicação do procedimento, riscos, contraindicações e cuidados') +
+        paragrafos(TX.termo) +
         '<p>Declaro que li este termo, tirei minhas dúvidas e respondi a anamnese com a verdade.</p>' + assinaturas(c);
     }
     if (tipo === 'contrato') {
       var pc = ref && P.item('pacotes', ref);
       return cabecalho('Contrato de pacote de procedimentos') + dadosCliente(c) +
         (pc ? '<p><b>Pacote:</b> ' + esc(pc.procedimento) + ' · <b>' + pc.sessoes + ' sessões</b>' + (pc.valor ? ' · <b>Valor:</b> ' + extenso(pc.valor) : '') + (pc.validade ? ' · <b>Válido até</b> ' + P.br(pc.validade) : '') + '</p>' : '<p><b>Pacote:</b> ______________________ · Sessões: ____ · Valor: R$ ________ · Validade: ___/___/_____</p>') +
-        reservado('Cláusulas do contrato: pagamento, remarcação, faltas, validade, cancelamento e reembolso') +
+        '<ol>' + TX.contrato.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
         (cfg().politicaFaltas ? '<p><b>Política de faltas e remarcação:</b> ' + esc(cfg().politicaFaltas) + '</p>' : '') + assinaturas(c);
     }
     if (tipo === 'imagem') {
       return cabecalho('Termo de autorização de uso de imagem') + dadosCliente(c) +
-        reservado('Texto da autorização de uso de imagem (finalidade, onde pode aparecer, prazo e como revogar)') +
+        paragrafos(TX.termoImagem) +
         '<p>Marque uma opção:</p><p>( ) Autorizo o uso da minha imagem nas condições acima.<br>( ) Autorizo apenas para registro no meu prontuário, sem divulgação.<br>( ) Não autorizo.</p>' +
         '<p class="pequeno">A autorização pode ser revogada a qualquer momento pelo site (página de privacidade) ou pelo WhatsApp.</p>' + assinaturas(c);
     }
@@ -66,8 +67,11 @@
     }
     if (tipo === 'anamnese') {
       return cabecalho('Ficha de anamnese') + dadosCliente(c) +
-        reservado('Perguntas da anamnese (saúde, alergias, medicamentos, gestação, procedimentos anteriores…)') +
-        '<div style="border:1px solid var(--areia);border-radius:12px;min-height:260px;margin:12px 0"></div>' +
+        TX.grupos.map(function (g) {
+          return '<h3 style="font-size:1rem;margin:16px 0 6px">' + esc(g[0]) + '</h3>' + g[1].map(function (k) {
+            return '<p style="margin:0 0 4px">' + esc(TX.anamnese[k]) + '</p><div style="border-bottom:1px solid var(--areia);height:44px;margin-bottom:10px"></div>';
+          }).join('');
+        }).join('') +
         '<p>Declaro que as informações acima são verdadeiras e que avisarei qualquer mudança no meu estado de saúde.</p>' + assinaturas(c);
     }
     return '';
@@ -113,7 +117,7 @@
       opcoesRef(estado.tipo, estado.clienteId) + '</div>' +
       (estado.tipo ? '' : '<ul class="pequeno suave" style="margin:12px 0 0;padding-left:18px">' + tipos.map(function (t) { return '<li><b>' + t[1] + ':</b> ' + t[2] + '</li>'; }).join('') + '</ul>') + '</div>' +
       (c && estado.tipo ? '<article class="cartao documento">' + corpo(estado.tipo, c, estado.ref) + '</article>' + (f ? nfse(c, f) : '') +
-        '<p class="pequeno suave nao-imprimir">Os trechos em amarelo esperam o texto da Camila. A abertura deste documento ficou registrada no histórico da cliente.</p>' : '');
+        '<p class="pequeno suave nao-imprimir">Texto-base pronto: revise antes do primeiro uso. A abertura deste documento ficou registrada no histórico da cliente.</p>' : '');
   }
   function registrar() {
     if (!estado.tipo || !estado.clienteId) return;

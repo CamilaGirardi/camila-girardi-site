@@ -210,7 +210,7 @@
     }).join('') + '<p class="suave pequeno inteiro" style="margin:0">' + (f.atualizadoEm ? 'Atualizado em ' + esc(f.atualizadoEm) + ' por ' + esc(f.atualizadoPor) + '.' : 'Ainda sem anotações de saúde.') + ' As perguntas definitivas da anamnese serão as da Camila.</p>' +
       '<div class="botoes inteiro"><button class="bt" type="submit">Salvar dados de saúde</button></div></form>' +
       '<h3 style="font-size:.95rem;margin:18px 0 6px">Pré-anamneses enviadas pelo site</h3>' + (saude.pre.length ? saude.pre.slice().reverse().map(function (p) {
-        return '<div class="bloco" style="margin-bottom:8px"><span>' + esc(p.criadoEm) + '</span>' + Object.keys(p.respostas || {}).map(function (k) { return '<div><b>' + esc(k) + ':</b> ' + esc(p.respostas[k]) + '</div>'; }).join('') + '</div>';
+        return '<div class="bloco" style="margin-bottom:8px"><span>' + esc(p.criadoEm) + '</span>' + Object.keys(p.respostas || {}).map(function (k) { return '<div><b>' + esc((window.CGTextos && CGTextos.anamnese[k]) || k) + '</b><br>' + esc(p.respostas[k]) + '</div>'; }).join('') + '</div>';
       }).join('') : '<p class="vazio">Nenhuma.</p>') +
       '<details style="margin-top:12px"><summary class="pequeno">Quem abriu esta ficha (' + saude.acessos.length + ')</summary><ul class="pequeno suave">' + saude.acessos.map(function (a) { return '<li>' + esc(a.quando) + ' · ' + esc(a.quem) + ' · ' + esc(a.acao) + '</li>'; }).join('') + '</ul></details>';
   }

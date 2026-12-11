@@ -25,7 +25,7 @@ bloco('Planilha com o endereço antigo passa para o novo na primeira chamada da 
   g.props.ESTRUTURA = '1.5';
   const r = g.get({ acao: 'ping' });
   verificar(valor(g) === NOVO, 'Config trocada para o endereço novo');
-  verificar(r.versao === '1.10' && g.props.ESTRUTURA === '1.10', 'estrutura marcada com a versão nova');
+  verificar(r.versao === '1.11' && g.props.ESTRUTURA === '1.11', 'estrutura marcada com a versão nova');
   verificar(g.linhas('Registro').some((x) => x.acao === 'enderecoSite'), 'troca anotada no registro');
   // os e-mails saem com o endereço novo
   g.post({ acao: 'agendar', procedimento: 'microagulhamento', data: '2026-12-10', hora: '10:00', nome: 'Maria Teste', telefone: '(45) 99900-1122', email: 'maria@example.com', aceite: true });

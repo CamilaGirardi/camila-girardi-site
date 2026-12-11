@@ -4,9 +4,10 @@
 const fs = require('fs');
 const path = require('path');
 const D = require('./dados');
+const T = require('./textos');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
-const VERSAO = '1.18';
+const VERSAO = '1.19';
 const { clinica: C } = D;
 const v = (s) => `${s}?v=${VERSAO}`;
 
@@ -172,7 +173,7 @@ function cartaoProc(p, r) {
   <span class="cat">${esc(c.singular)}</span>
   <h3>${esc(p.nome)}</h3>
   <p class="pequeno">${esc(p.resumo)}</p>
-  <p class="meta">Tempo reservado: ${p.variantes ? '15 a 60 min' : duracao(p.min)} · <span data-preco="${p.slug}">Valor: <span class="placeholder">[a definir]</span></span></p>
+  <p class="meta">Tempo reservado: ${p.variantes ? '15 a 60 min' : duracao(p.min)} · <span data-preco="${p.slug}">Valor na avaliação</span></p>
   <a class="mais" href="${r}procedimentos/${p.slug}/">Saiba mais<span class="visually-hidden"> sobre ${esc(p.nome)}</span> →</a>
 </article>`;
 }
@@ -229,7 +230,7 @@ function inicio() {
       <h1 id="t-inicio">${esc(C.frase)}</h1>
       <p class="lead">Estética avançada com avaliação individual: a Camila escuta você, entende a sua pele e indica o cuidado que faz sentido para a sua rotina.</p>
       <div class="acoes"><a class="botao" href="agendar/">Agendar avaliação</a><a class="botao botao--contorno" href="sobre/">Conheça a Camila</a></div>
-      <ul class="selos" aria-label="Informações rápidas"><li>${esc(C.conselho)}</li><li>Cascavel – PR</li><li>Somente com hora marcada</li><li>Segunda a sábado</li></ul>
+      <ul class="selos" aria-label="Informações rápidas"><li>${esc(C.conselho)}</li><li data-dado-se="anos" hidden><span data-dado="anos"></span> anos de experiência</li><li>Cascavel – PR</li><li>Somente com hora marcada</li><li>Segunda a sábado</li></ul>
     </div>
     <div class="foto-arco">
       <picture>
@@ -251,7 +252,7 @@ function inicio() {
     <div>
       <p class="eyebrow">Sobre a Camila</p>
       <h2 id="t-sobre">Enfermeira esteta, com um olhar cuidadoso para cada pessoa</h2>
-      <div data-vitrine="sobre"><p>${ph('[Texto de apresentação da Camila: formação, especializações, tempo de experiência e o jeito dela de cuidar.]')}</p></div>
+      <div data-vitrine="sobre"><p>A Camila Girardi é enfermeira esteta, registrada no COREN-PR, e atende em Cascavel com hora marcada. O trabalho dela une o conhecimento da enfermagem ao cuidado estético: cada atendimento começa por uma conversa para entender a sua pele, a sua rotina e o que você espera.</p><p>O compromisso é indicar só o que faz sentido para você, com segurança, técnica e respeito à sua naturalidade.</p></div>
       <p><a href="sobre/">Conheça a história e a formação da Camila →</a></p>
       <p class="assinatura">${esc(C.profissional)}</p>
       <p class="pequeno suave">${esc(C.titulo)} · ${esc(C.conselho)}</p>
@@ -287,7 +288,7 @@ function inicio() {
       <li><strong>Antes de vir</strong><span>Depois da confirmação, você recebe um link para responder a pré-anamnese pelo celular.</span></li>
       <li><strong>Conversa</strong><span>A Camila ouve o que te incomoda e avalia a sua pele com calma. Reserve cerca de 30 minutos.</span></li>
       <li><strong>Plano</strong><span>Você sai com a indicação, os cuidados e os valores, sem compromisso.</span></li>
-      <li><strong>Como chegar</strong><span>${esc(C.rua)}, ${esc(C.bairro)}. Estacionamento: ${ph('[informação]')}</span></li>
+      <li><strong>Como chegar</strong><span>${esc(C.rua)}, ${esc(C.bairro)}. <span data-dado-se="estacionamento" hidden> Estacionamento: <span data-dado="estacionamento"></span>.</span></span></li>
     </ol>
     <p style="margin-top:24px"><a href="primeira-visita/">Tudo sobre a primeira visita →</a></p>
   </div>
@@ -298,11 +299,8 @@ function inicio() {
     <h2 id="t-aval">O que dizem as clientes</h2>
     <p>As avaliações ficam no Google, escritas pelas próprias clientes.</p>
     <div class="grade" data-vitrine="depoimentos">
-      <div class="cartao">${ph('[Avaliação real do Google 1 — com autorização]')}</div>
-      <div class="cartao">${ph('[Avaliação real do Google 2 — com autorização]')}</div>
-      <div class="cartao">${ph('[Avaliação real do Google 3 — com autorização]')}</div>
     </div>
-    <div class="acoes"><a class="botao" style="background:#fff;color:var(--tinta);border-color:#fff" href="${C.google.perfil}" rel="noopener" target="_blank">Ver no Google</a>${C.google.avaliar ? `<a class="botao botao--contorno" style="color:#fff;border-color:#fff" href="${C.google.avaliar}" rel="noopener" target="_blank">Deixar minha avaliação</a>` : `<span class="placeholder">[link "Deixar minha avaliação" do Perfil da Empresa no Google]</span>`}</div>
+    <div class="acoes"><a class="botao" style="background:#fff;color:var(--tinta);border-color:#fff" href="${C.google.perfil}" rel="noopener" target="_blank">Ver no Google</a><a class="botao botao--contorno" style="color:#fff;border-color:#fff" href="${C.google.avaliar || '#'}" rel="noopener" target="_blank" data-link-avaliar${C.google.avaliar ? '' : ' hidden'}>Deixar minha avaliação</a></div>
   </div>
 </section>
 
@@ -335,7 +333,7 @@ function inicio() {
     </div>
     <div>
       <h2>Perguntas frequentes</h2>
-      ${D.faq.map((f) => `<details class="pergunta"><summary>${esc(f.p)}</summary><p>${ph(f.r)}</p></details>`).join('\n      ')}
+      ${D.faq.map((f) => `<details class="pergunta"><summary>${esc(f.p)}</summary><p>${f.pagamento ? `<span data-pagamento>${esc(f.r)}</span>` : esc(f.r)}</p></details>`).join('\n      ')}
     </div>
   </div>
 </section>
@@ -403,28 +401,29 @@ function procedimentoPagina(p) {
   const c = cat(p.cat);
   const termos = D.glossario.filter((g) => g.liga.includes(p.slug));
   const agendarHref = `${r}agendar/?procedimento=${p.slug}${p.variantes ? ':' + p.variantes[0].id : ''}`;
-  const ficha = `<ul class="ficha"><li>${esc(c.singular)}</li><li>Tempo reservado: ${p.variantes ? p.variantes.map((x) => `${x.nome.split('— ')[1]} ${duracao(x.min)}`).join(' · ') : duracao(p.min)}</li><li data-preco="${p.slug}">Valor: <span class="placeholder">[definido pela Camila no painel]</span></li></ul>
+  const ficha = `<ul class="ficha"><li>${esc(c.singular)}</li><li>Tempo reservado: ${p.variantes ? p.variantes.map((x) => `${x.nome.split('— ')[1]} ${duracao(x.min)}`).join(' · ') : duracao(p.min)}</li><li data-preco="${p.slug}">Valor informado na avaliação</li></ul>
 <div class="acoes"><a class="botao" href="${agendarHref}">Agendar ${p.avaliacao ? 'avaliação' : 'este procedimento'}</a>${p.avaliacao ? '' : `<a class="botao botao--contorno" href="${r}agendar/?procedimento=${p.cat === 'corporal' || p.slug === 'depilacao-a-laser' || p.slug.includes('corporal') ? 'avaliacao-corporal' : 'avaliacao-facial'}">Prefiro uma avaliação antes</a>`}</div>`;
+  const t = T.textosDe(p);
   const corpo = `<div class="secao"><div class="estreito conteudo">
-  <p class="aviso-revisao">Página em revisão: os textos entre colchetes serão escritos pela Camila.</p>
   <h2>O que é</h2>
-  <p>${esc(p.resumo)} ${ph('[Complemento da Camila.]')}</p>
+  <p>${esc(p.resumo)} ${esc(t.oque)}</p>
   <h2>Para quem</h2>
-  <p>${ph('[Para quem o procedimento costuma ser indicado — texto da Camila.]')}</p>
+  <p>${esc(t.para)} A indicação é sempre individual e confirmada na avaliação.</p>
   <h2>Como funciona</h2>
-  <p>${ph('[Etapas do atendimento, sensação durante o procedimento e número de sessões — texto da Camila.]')}</p>
+  <p>${esc(t.como)}</p>
+  <p data-proc-sessoes="${p.slug}">${p.avaliacao ? 'É um único encontro, com tempo para as suas perguntas.' : 'O número de sessões e o intervalo entre elas dependem de cada caso e são definidos com você na avaliação.'}</p>
   <h2>Duração</h2>
   <p>${p.variantes ? `O tempo reservado na agenda depende da área: ${p.variantes.map((x) => `${x.nome.split('— ')[1]} (${duracao(x.min)})`).join(', ')}.` : `Reservamos ${duracao(p.min)} na agenda para este atendimento.`} O tempo pode variar conforme o caso.</p>
   <h2>Cuidados antes</h2>
-  <p>${ph('[Preparo antes do procedimento — texto da Camila.]')}</p>
+  <p>${esc(t.antes)}</p>
   ${p.avaliacao ? '' : `<h2>Cuidados depois</h2>
   <p>As orientações completas estão no guia <a href="${r}cuidados/${p.slug}/">Como cuidar da pele depois: ${esc(p.nome)}</a>. Você também recebe esse guia por e-mail depois do atendimento.</p>`}
   <h2>Contraindicações</h2>
-  <p>${ph('[Contraindicações gerais — texto da Camila. A avaliação confirma se o procedimento é seguro para você.]')}</p>
+  <p>${esc(t.contra)}</p>
   <h2>Perguntas frequentes</h2>
-  <details class="pergunta"><summary>Dói?</summary><p>${ph('[Resposta da Camila.]')}</p></details>
-  <details class="pergunta"><summary>Quantas sessões são necessárias?</summary><p>Depende de cada caso e é definido na avaliação. ${ph('[Complemento da Camila.]')}</p></details>
-  <details class="pergunta"><summary>Posso voltar à rotina no mesmo dia?</summary><p>${ph('[Resposta da Camila.]')}</p></details>
+  <details class="pergunta"><summary>${p.avaliacao ? 'A avaliação tem algum procedimento?' : 'Dói?'}</summary><p>${esc(t.doi)}</p></details>
+  <details class="pergunta"><summary>${p.avaliacao ? 'Preciso fazer algum procedimento depois?' : 'Quantas sessões são necessárias?'}</summary><p data-proc-faq-sessoes="${p.slug}">${p.avaliacao ? 'Não. Você sai com as indicações e os valores e decide com calma, sem compromisso.' : 'Depende de cada caso e é definido na avaliação, de acordo com a sua pele e o que você espera.'}</p></details>
+  <details class="pergunta"><summary>Posso voltar à rotina no mesmo dia?</summary><p data-proc-rotina="${p.slug}">${esc(t.rotina)}</p></details>
 </div></div>
 <div class="secao secao--creme" data-vitrine-bloco hidden><div class="wrap">
   <h2>Antes e depois</h2>
@@ -519,21 +518,22 @@ function primeiraVisita() {
     <ul>
       <li>Documento com foto.</li>
       <li>Nome dos medicamentos que você usa, se houver.</li>
-      <li>${ph('[Outros itens que a Camila pede para levar.]')}</li>
+      <li>Exames ou receitas recentes, se tiver.</li>
+      <li data-dado-lista="levar" hidden></li>
     </ul>
     <h2>Chegue com tranquilidade</h2>
     <p>O atendimento é somente com hora marcada. Se precisar remarcar, avise com antecedência: veja a <a href="../politica-de-faltas/">Política de faltas e cancelamento</a>.</p>
+    <div data-pagamento-bloco hidden><h2>Formas de pagamento</h2><p data-pagamento></p></div>
   </div>
   <div>
     <h2>Como chegar</h2>
-    <div class="foto-vazia" style="margin-bottom:18px"><span>${ph('[Foto da fachada]')}</span></div>
     ${blocoContato()}
-    <p style="margin-top:14px"><strong>Estacionamento:</strong> ${ph('[informação sobre estacionamento]')}</p>
+    <p style="margin-top:14px" data-dado-se="estacionamento" hidden><strong>Estacionamento:</strong> <span data-dado="estacionamento"></span></p>
     <div style="margin-top:18px">${blocoMapa()}</div>
   </div>
 </div></div>
 <div class="wrap" style="margin-bottom:72px"><div class="chamada"><div><h2>Pronta para começar?</h2><p>Escolha o dia e o horário da sua avaliação.</p></div><a class="botao" href="../agendar/?procedimento=avaliacao-facial">Agendar avaliação</a></div></div>`;
-  layout({ caminho: 'primeira-visita/', titulo: 'Primeira visita', descricao: 'Como é a primeira avaliação: o que esperar, quanto tempo dura, o que levar e como chegar.', corpo, migalhas: [['Primeira visita', 'primeira-visita/']], prioridade: '0.8' });
+  layout({ caminho: 'primeira-visita/', titulo: 'Primeira visita', descricao: 'Como é a primeira avaliação: o que esperar, quanto tempo dura, o que levar e como chegar.', corpo, migalhas: [['Primeira visita', 'primeira-visita/']], scripts: ['assets/js/vitrine.js'], prioridade: '0.8' });
   const pg = paginas[paginas.length - 1];
   pg.html = comCabecalho(pg.html, cab('Primeira visita', 'Como é a sua avaliação', 'Tudo o que você precisa saber antes de vir.'));
 }
@@ -549,7 +549,7 @@ function sobrePagina() {
   </div>
   <div class="conteudo">
     <h2>Quem é a Camila</h2>
-    <div data-vitrine="sobre"><p>${ph('[Texto de apresentação da Camila: formação, especializações, tempo de experiência e o jeito dela de cuidar.]')}</p></div>
+    <div data-vitrine="sobre"><p>A Camila Girardi é enfermeira esteta, registrada no COREN-PR, e atende em Cascavel com hora marcada. O trabalho dela une o conhecimento da enfermagem ao cuidado estético: cada atendimento começa por uma conversa para entender a sua pele, a sua rotina e o que você espera.</p><p>O compromisso é indicar só o que faz sentido para você, com segurança, técnica e respeito à sua naturalidade.</p></div>
     <p class="assinatura">${esc(C.profissional)}</p>
     <p class="pequeno suave">${esc(C.titulo)} · ${esc(C.conselho)}</p>
     <div data-vitrine-bloco hidden>
@@ -619,7 +619,7 @@ function valePresente() {
       <div class="topo-cartao"><img src="../marca/logo-horizontal-branco.svg" alt="${esc(C.nome)}" width="150" height="28"><span class="rotulo">VALE-PRESENTE</span></div>
       <span class="valor" data-previa-valor>R$ 200</span>
       <span class="para" data-previa-para>Para alguém especial</span>
-      <span class="codigo">Código único gerado após o pagamento · validade de ${ph('[6]')} meses</span>
+      <span class="codigo">Código único gerado após o pagamento · validade de <span data-validade-vale>6</span> meses</span>
     </div>
     <p class="pequeno suave" style="margin-top:14px">O cartão chega por e-mail para quem recebe depois que a Camila confirmar o pagamento.</p>
   </div>
@@ -655,7 +655,7 @@ function valePresente() {
     <div class="caixa caixa--ok pix" data-pix role="status" hidden></div>
   </form>
 </div></div>`;
-  layout({ caminho: 'vale-presente/', titulo: 'Vale-presente', descricao: `Presenteie com um momento de cuidado: vale-presente digital da ${C.nome}, pago no Pix e enviado por e-mail.`, corpo, migalhas: [['Vale-presente', 'vale-presente/']], scripts: ['assets/vendor/qrcode.js', 'assets/js/pix.js', 'assets/js/vale.js'], prioridade: '0.7' });
+  layout({ caminho: 'vale-presente/', titulo: 'Vale-presente', descricao: `Presenteie com um momento de cuidado: vale-presente digital da ${C.nome}, pago no Pix e enviado por e-mail.`, corpo, migalhas: [['Vale-presente', 'vale-presente/']], scripts: ['assets/vendor/qrcode.js', 'assets/js/pix.js', 'assets/js/vale.js', 'assets/js/vitrine.js'], prioridade: '0.7' });
   const pg = paginas[paginas.length - 1];
   pg.html = comCabecalho(pg.html, cab('Presente', 'Vale-presente', 'Presenteie com um momento de cuidado. Quem recebe agenda direto com a Camila.'));
 }
@@ -666,7 +666,6 @@ function glossarioPagina() {
   const termos = [...D.glossario].sort((a, b) => a.termo.localeCompare(b.termo, 'pt-BR'));
   const letras = [...new Set(termos.map((t) => t.termo[0].normalize('NFD')[0].toUpperCase()))];
   const corpo = `<div class="secao"><div class="estreito">
-  <p class="aviso-revisao">Textos em revisão pela Camila.</p>
   <ul class="indice-letras" aria-label="Índice">${letras.map((l) => `<li><a href="#letra-${l}">${l}</a></li>`).join('')}</ul>
   <div class="termos">${termos.map((t, i) => {
     const l = t.termo[0].normalize('NFD')[0].toUpperCase();
@@ -691,11 +690,11 @@ function cuidadosIndex() {
 }
 function cuidadosPagina(p) {
   const corpo = `<div class="secao"><div class="estreito conteudo">
-  <p class="aviso-revisao">Orientações em revisão: os textos serão escritos pela Camila. Em caso de dúvida, fale com ela pelo WhatsApp.</p>
-  <h2>Nas primeiras 24 horas</h2><p>${ph('[Cuidados nas primeiras 24 horas — texto da Camila.]')}</p>
-  <h2>Nos dias seguintes</h2><p>${ph('[Cuidados nos dias seguintes — texto da Camila.]')}</p>
-  <h2>O que evitar</h2><p>${ph('[O que evitar e por quanto tempo — texto da Camila.]')}</p>
-  <h2>Quando falar com a Camila</h2><p>${ph('[Sinais que pedem contato — texto da Camila.]')}</p>
+  <h2>Nas primeiras 24 horas</h2><p>${esc(T.textosDe(p).cuidados.h24)}</p>
+  <h2>Nos dias seguintes</h2><p>${esc(T.textosDe(p).cuidados.dias)}</p>
+  <h2>O que evitar</h2><p>${esc(T.textosDe(p).cuidados.evitar)}</p>
+  <h2>Quando falar com a Camila</h2><p>${esc(T.textosDe(p).cuidados.sinais)} Em caso de urgência, procure também um serviço de saúde.</p>
+  <p class="pequeno suave">Estas são orientações gerais. Se a Camila passou alguma orientação diferente para você, siga a dela.</p>
   <p><a class="botao" href="${waLink(`Olá, Camila! Fiz ${p.nome} e tenho uma dúvida sobre os cuidados.`)}" rel="noopener" target="_blank">Tirar dúvida pelo WhatsApp</a></p>
   <p class="pequeno"><a href="../../procedimentos/${p.slug}/">Sobre o procedimento ${esc(p.nome)} →</a></p>
 </div></div>`;
@@ -728,7 +727,6 @@ function artigoPagina(a) {
 // ---------------------------------------------------------------- Legais e formulários
 function privacidade() {
   const corpo = `<div class="secao"><div class="estreito conteudo">
-  <p class="aviso-revisao">Texto-base para revisão da Camila e, se possível, de uma assessoria jurídica.</p>
   <h2>Quem cuida dos seus dados</h2>
   <p>A controladora dos dados é ${esc(C.profissional)} (${esc(C.nome)}), ${esc(C.rua)}, ${esc(C.cidade)} – ${C.uf}. Contato para assuntos de privacidade: <a href="mailto:${C.email}">${C.email}</a> ou a página <a href="../meus-dados/">Meus dados</a>.</p>
   <h2>Quais dados coletamos e para quê</h2>
@@ -745,7 +743,7 @@ function privacidade() {
   <p>Os dados de saúde e as fotos são vistos apenas pela Camila e pela profissional que fizer o seu atendimento. Cada acesso a esses dados fica registrado. Fotos de antes e depois só são publicadas no site com o termo de uso de imagem assinado por você, sem o seu nome; você pode revogar a qualquer momento, e as fotos saem do site. As fotos originais continuam privadas.</p>
   <p>Usamos serviços do Google (Planilhas, Drive, Agenda e Gmail) para guardar e enviar as informações, e o GitHub para hospedar este site. Não vendemos nem compartilhamos dados para publicidade.</p>
   <h2>Por quanto tempo guardamos</h2>
-  <p>Os registros de atendimento e de saúde são guardados pelo prazo exigido pelas normas de saúde e do conselho profissional. Dados de contato de quem não chegou a ser atendida são apagados em até ${ph('[12]')} meses. Dados financeiros seguem os prazos fiscais.</p>
+  <p>Os registros de atendimento e de saúde são guardados pelo prazo exigido pelas normas de saúde e do conselho profissional. Dados de contato de quem não chegou a ser atendida podem ser apagados a qualquer momento, a pedido, pela página <a href="../meus-dados/">Meus dados</a>. Dados financeiros seguem os prazos fiscais.</p>
   <h2>Cookies</h2>
   <p>Este site não usa cookies de publicidade nem de estatística. O mapa do Google só é carregado se você tocar em “Mostrar mapa”, e os vídeos e posts do Instagram (na Biblioteca) só carregam se você tocar em “Assistir aqui” ou “Ver aqui”; a partir daí, valem as regras de privacidade do Google ou do Instagram.</p>
   <h2>Seus direitos</h2>
@@ -760,14 +758,14 @@ function privacidade() {
 }
 function politicaFaltas() {
   const corpo = `<div class="secao"><div class="estreito conteudo">
-  <p class="aviso-revisao">O texto definitivo é da Camila e poderá ser editado no painel, em Configurações.</p>
   <div data-politica-faltas>
-    <h2>Remarcação e cancelamento</h2><p>${ph('[Com quanta antecedência avisar para remarcar ou cancelar sem custo.]')}</p>
-    <h2>Atrasos</h2><p>${ph('[Tolerância de atraso e o que acontece depois dela.]')}</p>
-    <h2>Faltas e sinal</h2><p>${ph('[O que acontece com o sinal em caso de falta sem aviso.]')}</p>
+    <h2>Remarcação e cancelamento</h2><p>Imprevistos acontecem. Você pode remarcar ou cancelar sem custo com pelo menos <b data-politica="remarcarHoras">24</b> horas de antecedência, pelo link do e-mail de confirmação ou pelo WhatsApp. Assim o horário pode ser oferecido para outra pessoa.</p>
+    <h2>Atrasos</h2><p data-politica="atraso">Chegue com alguns minutos de antecedência. Se for se atrasar, avise pelo WhatsApp: o atendimento pode ser encurtado ou remarcado, para não atrasar quem vem depois.</p>
+    <h2>Faltas e sinal</h2><p data-politica="sinal">Quando o agendamento tem sinal, ele garante o seu horário e é descontado do valor no dia. Se você remarcar dentro do prazo, ele vale para o novo horário. Em caso de falta sem aviso, o sinal não é devolvido.</p>
+    <p>Esses combinados existem para que todas as clientes tenham o seu horário respeitado. Obrigada pela compreensão!</p>
   </div>
 </div></div>`;
-  layout({ caminho: 'politica-de-faltas/', titulo: 'Política de faltas e cancelamento', descricao: 'Regras de remarcação, atrasos, faltas e sinal dos atendimentos.', corpo, migalhas: [['Faltas e cancelamento', 'politica-de-faltas/']], prioridade: '0.3' });
+  layout({ caminho: 'politica-de-faltas/', titulo: 'Política de faltas e cancelamento', descricao: 'Regras de remarcação, atrasos, faltas e sinal dos atendimentos.', corpo, scripts: ['assets/js/vitrine.js'], migalhas: [['Faltas e cancelamento', 'politica-de-faltas/']], prioridade: '0.3' });
   const pg = paginas[paginas.length - 1];
   pg.html = comCabecalho(pg.html, cab('Combinados', 'Política de faltas e cancelamento', 'Para que todas tenham o seu horário respeitado.'));
 }
@@ -796,19 +794,16 @@ function meusDados() {
   pg.html = comCabecalho(pg.html, cab('LGPD', 'Pedido sobre os seus dados', 'Cópia, correção ou exclusão: é um direito seu.'));
 }
 function preAnamnese() {
-  const perguntas = (n, t) => Array.from({ length: n }, (_, i) => `<label class="campo"><span>${ph(`[${t} ${i + 1} — texto da Camila]`)}</span><textarea name="${slugify(t)}-${i + 1}" maxlength="600" rows="2"></textarea></label>`).join('');
+  const perguntas = (lista) => lista.map(([nome, texto]) => `<label class="campo"><span>${esc(texto)}</span><textarea name="${nome}" maxlength="600" rows="2"></textarea></label>`).join('');
   const corpo = `<div class="secao"><div class="estreito">
 <div class="caixa caixa--alerta" data-link-status style="margin-bottom:20px">Abra esta página pelo link que chegou no seu e-mail de confirmação. O link é pessoal, de uso único, e vale até o dia do atendimento.</div>
 <form class="form" data-form="anamnese" novalidate>
-  <p class="aviso-revisao">As perguntas da anamnese serão escritas pela Camila.</p>
-  <fieldset><legend>Saúde</legend>${perguntas(3, 'Pergunta sobre saúde')}</fieldset>
-  <fieldset><legend>Alergias e medicamentos</legend>${perguntas(2, 'Pergunta sobre alergias e medicamentos')}</fieldset>
-  <fieldset><legend>Gestação e amamentação</legend>${perguntas(1, 'Pergunta sobre gestação')}</fieldset>
-  <fieldset><legend>Pele e procedimentos anteriores</legend>${perguntas(3, 'Pergunta sobre a pele')}</fieldset>
-  <label class="marcar"><input type="checkbox" name="aceite" required><span>Declaro que as informações são verdadeiras e autorizo o uso delas para a segurança do meu atendimento, conforme a <a href="../privacidade/" target="_blank">Política de Privacidade</a>. ${ph('[Texto do termo — Camila]')}</span></label>
+  <p class="pequeno suave">Responda do seu jeito. Se não tiver ou não souber, escreva “não”. As respostas são sigilosas: só a profissional que vai atender você tem acesso.</p>
+  ${T.ANAMNESE.map(([g, l]) => `<fieldset><legend>${esc(g)}</legend>${perguntas(l)}</fieldset>`).join('\n  ')}
+  <label class="marcar"><input type="checkbox" name="aceite" required><span>Declaro que as informações são verdadeiras e autorizo o uso delas para a segurança do meu atendimento, conforme a <a href="../privacidade/" target="_blank">Política de Privacidade</a>. Também me comprometo a avisar sobre qualquer mudança na minha saúde antes do atendimento.</span></label>
   <fieldset data-termo><legend>Termo de consentimento (opcional agora)</legend>
     <p class="pequeno">Se preferir, assine já pelo celular; senão, você assina no dia, na clínica.</p>
-    <div class="termo-texto">${ph('[Texto do termo de consentimento do procedimento — escrito pela Camila]')}</div>
+    <div class="termo-texto">${T.TERMO.map((x) => `<p>${esc(x)}</p>`).join('')}</div>
     <label class="marcar"><input type="checkbox" name="termo"><span>Li o termo de consentimento e concordo com ele.</span></label>
     <div class="assinatura-campo"><span class="pequeno" id="rot-assinatura">Assine com o dedo (ou com o mouse) no espaço abaixo:</span>
       <canvas data-assinatura width="600" height="200" role="img" aria-labelledby="rot-assinatura"></canvas>
@@ -959,6 +954,11 @@ for (const p of paginas) {
   fs.writeFileSync(path.join(dir, 'index.html'), p.html);
 }
 extras();
+fs.mkdirSync(path.join(RAIZ, 'gestao/js'), { recursive: true });
+fs.writeFileSync(path.join(RAIZ, 'gestao/js/textos.js'), `// Gerado por ferramentas/site/gerar.js a partir de ferramentas/site/textos.js — não editar à mão.
+// Textos-base do painel: perguntas da pré-anamnese, termo de consentimento, contrato e uso de imagem.
+window.CGTextos = ${JSON.stringify({ anamnese: Object.fromEntries(T.ANAMNESE.flatMap(([, l]) => l)), grupos: T.ANAMNESE.map(([g, l]) => [g, l.map(([k]) => k)]), termo: T.TERMO, termoImagem: T.TERMO_IMAGEM, contrato: T.CONTRATO }, null, 1)};
+`);
 require('../painel/paginas.js')(RAIZ, VERSAO);
 fs.writeFileSync(path.join(RAIZ, 'ferramentas/site/paginas.json'), JSON.stringify(paginas.map((p) => p.caminho), null, 1) + '\n');
 console.log(`${paginas.length} páginas geradas (+404). Versão ${VERSAO}.`);

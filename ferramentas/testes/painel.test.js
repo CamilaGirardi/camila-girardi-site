@@ -61,7 +61,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     const pc = await contexto(COMPUTADOR);
     let pg = await abrir(pc, '/gestao/');
     verificar(await pg.isVisible('form[data-etapa="senha"]'), 'tela de entrada aparece');
-    verificar((await pg.textContent('.versao')).includes('V1.18'), 'versão visível na entrada');
+    verificar((await pg.textContent('.versao')).includes('V1.19'), 'versão visível na entrada');
     await conferir(pg, 'entrada');
     await pg.screenshot({ path: path.join(SAIDA, 'etapa5-entrada-computador.png') });
     await pg.click('[data-ir="link"]');
@@ -102,7 +102,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
     console.log('Início');
     await pg.waitForSelector('[data-confirmar]');
-    verificar((await pg.textContent('.menu .rodape')).includes('V1.18'), 'versão visível no painel');
+    verificar((await pg.textContent('.menu .rodape')).includes('V1.19'), 'versão visível no painel');
     verificar((await pg.textContent('[data-conteudo]')).includes('Maria Site'), 'pedido do site aparece no Início');
     await pg.fill('#nova-tarefa', 'Comprar luvas');
     await pg.press('#nova-tarefa', 'Enter');
