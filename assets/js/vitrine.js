@@ -38,7 +38,11 @@
     f.src = 'https://www.instagram.com/' + tipo + '/' + encodeURIComponent(b.getAttribute('data-ver')) + '/embed/';
     f.title = 'Conteúdo do Instagram: ' + (b.getAttribute('aria-label') || '').replace(/^(Assistir aqui|Ver aqui): /, '');
     f.loading = 'lazy'; f.setAttribute('allowfullscreen', ''); f.setAttribute('scrolling', 'no');
-    caixa.classList.add('aberta'); caixa.innerHTML = ''; caixa.appendChild(f); f.focus();
+    caixa.classList.add('aberta'); caixa.innerHTML = ''; caixa.appendChild(f);
+    // se o Instagram não deixar mostrar aqui, a pessoa abre direto no app
+    var alt = document.createElement('p'); alt.className = 'bib-alternativa pequeno';
+    alt.innerHTML = 'Não apareceu? <a href="https://www.instagram.com/' + tipo + '/' + encodeURIComponent(b.getAttribute('data-ver')) + '/" target="_blank" rel="noopener">' + (tipo === 'reel' ? 'Assistir no Instagram' : 'Ver no Instagram') + '</a>';
+    caixa.appendChild(alt); f.focus();
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ver]'); if (b) abrirPost(b); });
 

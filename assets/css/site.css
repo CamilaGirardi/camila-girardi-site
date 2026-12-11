@@ -294,6 +294,7 @@ input:focus, select:focus, textarea:focus { outline: 3px solid var(--dourado); o
 .bib-midia--capa .bib-ver svg { display: none; }
 .bib-midia--capa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(62,42,34,0) 55%, rgba(62,42,34,.28)); pointer-events: none; }
 .bib-midia iframe { width: 100%; height: 640px; border: 0; display: block; }
+.bib-alternativa { margin: 0; padding: 10px 16px; text-align: center; background: var(--creme, #FAF5EF); }
 .bib-ver { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; min-height: 48px; padding: 14px 18px; border: 0; border-radius: 16px; background: transparent; color: var(--marrom); font: 600 .9rem/1.2 var(--fonte-texto); cursor: pointer; }
 .bib-ver span { background: rgba(255,255,255,.92); padding: 6px 12px; border-radius: var(--raio-pill); }
 .bib-ver:hover span, .bib-ver:focus-visible span { background: var(--marrom); color: #FFFFFF; }

@@ -88,9 +88,9 @@ const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOSt
     console.log('Início: pendências do servidor');
     const ctx = await contexto(COMPUTADOR);
     let pg = await abrir(ctx, '/gestao/');
-    verificar((await pg.textContent('.versao')).includes('V1.21'), 'versão V1.21 na entrada');
+    verificar((await pg.textContent('.versao')).includes('V1.22'), 'versão V1.22 na entrada');
     await entrar(pg, C);
-    verificar((await pg.textContent('.menu .rodape')).includes('V1.21'), 'versão V1.21 no painel');
+    verificar((await pg.textContent('.menu .rodape')).includes('V1.22'), 'versão V1.22 no painel');
     await pg.waitForFunction(() => /Pré-anamnese/.test(document.querySelector('[data-conteudo]').textContent), null, { timeout: 10000 });
     let tx = await texto(pg);
     verificar(tx.includes('Paula Respondeu respondeu') && tx.includes('falta revisar'), 'Início: pré-anamnese para revisar');
@@ -281,7 +281,7 @@ const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOSt
     await pg.waitForSelector('[data-conteudo] h1', { timeout: 10000 });
     await espera(800);
     tx = await texto(pg);
-    verificar(tx.length > 50 && (await pg.textContent('.menu .rodape')).includes('V1.21') && (await pg.$$eval('link[rel=stylesheet]', (ls) => ls.every((l) => l.sheet))), 'sem internet, o painel abre do aparelho (páginas, estilos e scripts guardados)');
+    verificar(tx.length > 50 && (await pg.textContent('.menu .rodape')).includes('V1.22') && (await pg.$$eval('link[rel=stylesheet]', (ls) => ls.every((l) => l.sheet))), 'sem internet, o painel abre do aparelho (páginas, estilos e scripts guardados)');
     await ctx.close();
 
     console.log('Celular');
