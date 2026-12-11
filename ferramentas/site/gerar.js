@@ -7,7 +7,7 @@ const D = require('./dados');
 const T = require('./textos');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
-const VERSAO = '1.20';
+const VERSAO = '1.21';
 const { clinica: C } = D;
 const v = (s) => `${s}?v=${VERSAO}`;
 
