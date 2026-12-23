@@ -1,0 +1,387 @@
+[
+ {
+  "arquivo": "assets/img/og/procedimentos.jpg",
+  "titulo": "Procedimentos",
+  "rotulo": ""
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--limpeza-de-pele.jpg",
+  "titulo": "Limpeza de pele",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--limpeza-de-pele-dermaplaning.jpg",
+  "titulo": "Limpeza de pele + Dermaplaning",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--microagulhamento.jpg",
+  "titulo": "Microagulhamento",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--microtox.jpg",
+  "titulo": "Microtox",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--peeling-quimico.jpg",
+  "titulo": "Peeling químico",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--hydra-gloss.jpg",
+  "titulo": "Hydra Gloss / Hydra Gloss Color",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--radiofrequencia-facial.jpg",
+  "titulo": "Radiofrequência facial",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--toxina-botulinica-terco-superior.jpg",
+  "titulo": "Toxina botulínica — terço superior",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--toxina-botulinica-full-face.jpg",
+  "titulo": "Toxina botulínica — full face",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--retorno-toxina-botulinica.jpg",
+  "titulo": "Retorno de toxina botulínica",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--bioestimulador-de-colageno.jpg",
+  "titulo": "Bioestimulador de colágeno",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--preenchimento-labial.jpg",
+  "titulo": "Preenchimento labial",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--preenchimento-facial.jpg",
+  "titulo": "Preenchimento facial por região",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--harmonizacao-facial.jpg",
+  "titulo": "Harmonização facial",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--skinbooster.jpg",
+  "titulo": "Skinbooster",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--ultrassom-microfocado-facial.jpg",
+  "titulo": "Ultrassom microfocado facial",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--ultrassom-microfocado-regiao.jpg",
+  "titulo": "Ultrassom microfocado por região",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--ultrassom-microfocado-corporal.jpg",
+  "titulo": "Ultrassom microfocado corporal",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--laser-co2-facial.jpg",
+  "titulo": "Laser CO₂ facial",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--laser-co2-face-pescoco-colo.jpg",
+  "titulo": "Laser CO₂ face, pescoço e colo",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--depilacao-a-laser.jpg",
+  "titulo": "Depilação a laser",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--drenagem-linfatica.jpg",
+  "titulo": "Drenagem linfática",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--drenagem-sculpt.jpg",
+  "titulo": "Drenagem Sculpt",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--radiofrequencia-corporal.jpg",
+  "titulo": "Radiofrequência corporal",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--radiofrequencia-drenagem.jpg",
+  "titulo": "Radiofrequência + drenagem",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--ativos-lipoliticos.jpg",
+  "titulo": "Aplicação de ativos lipolíticos",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--secagem-de-vasinhos.jpg",
+  "titulo": "Secagem de vasinhos",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--microagulhamento-capilar.jpg",
+  "titulo": "Microagulhamento capilar",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--avaliacao-facial.jpg",
+  "titulo": "Avaliação facial",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--avaliacao-corporal.jpg",
+  "titulo": "Avaliação corporal",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/procedimentos--retorno-de-procedimentos.jpg",
+  "titulo": "Retorno de procedimentos",
+  "rotulo": "Procedimentos"
+ },
+ {
+  "arquivo": "assets/img/og/objetivo.jpg",
+  "titulo": "Qual é o seu objetivo?",
+  "rotulo": ""
+ },
+ {
+  "arquivo": "assets/img/og/agendar.jpg",
+  "titulo": "Agendar",
+  "rotulo": ""
+ },
+ {
+  "arquivo": "assets/img/og/primeira-visita.jpg",
+  "titulo": "Primeira visita",
+  "rotulo": ""
+ },
+ {
+  "arquivo": "assets/img/og/sobre.jpg",
+  "titulo": "Sobre Camila Girardi",
+  "rotulo": ""
+ },
+ {
+  "arquivo": "assets/img/og/biblioteca.jpg",
+  "titulo": "Biblioteca de conteúdos",
+  "rotulo": ""
+ },
+ {
+  "arquivo": "assets/img/og/antes-e-depois.jpg",
+  "titulo": "Antes e depois",
+  "rotulo": ""
+ },
+ {
+  "arquivo": "assets/img/og/vale-presente.jpg",
+  "titulo": "Vale-presente",
+  "rotulo": ""
+ },
+ {
+  "arquivo": "assets/img/og/glossario.jpg",
+  "titulo": "Glossário de pele",
+  "rotulo": ""
+ },
+ {
+  "arquivo": "assets/img/og/cuidados.jpg",
+  "titulo": "Como cuidar da pele depois",
+  "rotulo": ""
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--limpeza-de-pele.jpg",
+  "titulo": "Cuidados depois: Limpeza de pele",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--limpeza-de-pele-dermaplaning.jpg",
+  "titulo": "Cuidados depois: Limpeza de pele + Dermaplaning",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--microagulhamento.jpg",
+  "titulo": "Cuidados depois: Microagulhamento",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--microtox.jpg",
+  "titulo": "Cuidados depois: Microtox",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--peeling-quimico.jpg",
+  "titulo": "Cuidados depois: Peeling químico",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--hydra-gloss.jpg",
+  "titulo": "Cuidados depois: Hydra Gloss / Hydra Gloss Color",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--radiofrequencia-facial.jpg",
+  "titulo": "Cuidados depois: Radiofrequência facial",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--toxina-botulinica-terco-superior.jpg",
+  "titulo": "Cuidados depois: Toxina botulínica — terço superior",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--toxina-botulinica-full-face.jpg",
+  "titulo": "Cuidados depois: Toxina botulínica — full face",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--retorno-toxina-botulinica.jpg",
+  "titulo": "Cuidados depois: Retorno de toxina botulínica",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--bioestimulador-de-colageno.jpg",
+  "titulo": "Cuidados depois: Bioestimulador de colágeno",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--preenchimento-labial.jpg",
+  "titulo": "Cuidados depois: Preenchimento labial",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--preenchimento-facial.jpg",
+  "titulo": "Cuidados depois: Preenchimento facial por região",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--harmonizacao-facial.jpg",
+  "titulo": "Cuidados depois: Harmonização facial",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--skinbooster.jpg",
+  "titulo": "Cuidados depois: Skinbooster",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--ultrassom-microfocado-facial.jpg",
+  "titulo": "Cuidados depois: Ultrassom microfocado facial",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--ultrassom-microfocado-regiao.jpg",
+  "titulo": "Cuidados depois: Ultrassom microfocado por região",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--ultrassom-microfocado-corporal.jpg",
+  "titulo": "Cuidados depois: Ultrassom microfocado corporal",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--laser-co2-facial.jpg",
+  "titulo": "Cuidados depois: Laser CO₂ facial",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--laser-co2-face-pescoco-colo.jpg",
+  "titulo": "Cuidados depois: Laser CO₂ face, pescoço e colo",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--depilacao-a-laser.jpg",
+  "titulo": "Cuidados depois: Depilação a laser",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--drenagem-linfatica.jpg",
+  "titulo": "Cuidados depois: Drenagem linfática",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--drenagem-sculpt.jpg",
+  "titulo": "Cuidados depois: Drenagem Sculpt",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--radiofrequencia-corporal.jpg",
+  "titulo": "Cuidados depois: Radiofrequência corporal",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--radiofrequencia-drenagem.jpg",
+  "titulo": "Cuidados depois: Radiofrequência + drenagem",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--ativos-lipoliticos.jpg",
+  "titulo": "Cuidados depois: Aplicação de ativos lipolíticos",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--secagem-de-vasinhos.jpg",
+  "titulo": "Cuidados depois: Secagem de vasinhos",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--microagulhamento-capilar.jpg",
+  "titulo": "Cuidados depois: Microagulhamento capilar",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/cuidados--retorno-de-procedimentos.jpg",
+  "titulo": "Cuidados depois: Retorno de procedimentos",
+  "rotulo": "Cuidados depois"
+ },
+ {
+  "arquivo": "assets/img/og/conteudos.jpg",
+  "titulo": "Conteúdos",
+  "rotulo": ""
+ },
+ {
+  "arquivo": "assets/img/og/conteudos--o-que-esperar-da-primeira-avaliacao.jpg",
+  "titulo": "O que esperar da sua primeira avaliação",
+  "rotulo": "Conteúdos"
+ },
+ {
+  "arquivo": "assets/img/og/conteudos--protetor-solar-no-dia-a-dia.jpg",
+  "titulo": "Protetor solar no dia a dia",
+  "rotulo": "Conteúdos"
+ },
+ {
+  "arquivo": "assets/img/og/conteudos--por-que-a-avaliacao-vem-antes.jpg",
+  "titulo": "Por que a avaliação vem antes do procedimento",
+  "rotulo": "Conteúdos"
+ },
+ {
+  "arquivo": "assets/img/og/privacidade.jpg",
+  "titulo": "Política de Privacidade",
+  "rotulo": ""
+ },
+ {
+  "arquivo": "assets/img/og/politica-de-faltas.jpg",
+  "titulo": "Política de faltas e cancelamento",
+  "rotulo": ""
+ },
+ {
+  "arquivo": "assets/img/og/meus-dados.jpg",
+  "titulo": "Meus dados (LGPD)",
+  "rotulo": ""
+ }
+]

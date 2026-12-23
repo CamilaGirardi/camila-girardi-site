@@ -33,6 +33,13 @@ function seo() {
   console.log('SEO');
   const sitemap = fs.readFileSync(path.join(RAIZ, 'sitemap.xml'), 'utf8');
   verificar(sitemap.includes('/procedimentos/microagulhamento/'), 'sitemap tem páginas de procedimento');
+  { // imagem de compartilhamento própria de cada página pública
+    const ogDe = (c) => (fs.readFileSync(path.join(RAIZ, c, 'index.html'), 'utf8').match(/property="og:image" content="([^"]+)"/) || [])[1] || '';
+    const semImagem = paginas.filter((c) => c && !/name="robots" content="noindex/.test(fs.readFileSync(path.join(RAIZ, c, 'index.html'), 'utf8')))
+      .filter((c) => { const u = ogDe(c); return !u.includes('/assets/img/og/') || !fs.existsSync(path.join(RAIZ, u.replace(/^https:\/\/[^/]+\//, ''))); });
+    verificar(semImagem.length === 0, 'cada página pública tem a sua imagem de compartilhamento (WhatsApp) ' + semImagem.slice(0, 3).join(' '));
+    verificar(ogDe('procedimentos/microagulhamento/').endsWith('/assets/img/og/procedimentos--microagulhamento.jpg') && ogDe('').endsWith('/assets/img/og-image.jpg'), 'procedimento usa a imagem dele; início usa a da marca');
+  }
   verificar(!sitemap.includes('pre-anamnese') && !sitemap.includes('/pesquisa/') && sitemap.includes('o-que-esperar-da-primeira-avaliacao'), 'sitemap sem páginas privadas e com os artigos publicados');
   verificar(/Sitemap: https:\/\/esteticacamilagirardi\.com\.br\/sitemap\.xml/.test(fs.readFileSync(path.join(RAIZ, 'robots.txt'), 'utf8')), 'robots.txt aponta o sitemap');
   const man = JSON.parse(fs.readFileSync(path.join(RAIZ, 'site.webmanifest'), 'utf8'));
@@ -179,7 +186,7 @@ async function abrir(nav, url, opts) {
       });
       const pg = await ctx.newPage();
       const erros = []; pg.on('pageerror', (e) => erros.push(e.message));
-      await pg.goto(`${srv.url}/agendar/?procedimento=microagulhamento`, { waitUntil: 'networkidle' });
+      await pg.goto(`${srv.url}/agendar/?procedimento=microagulhamento&utm_source=google`, { waitUntil: 'networkidle' });
       await pg.waitForSelector('[data-hora]');
       verificar(await pg.isHidden('[data-aviso-local]'), 'com servidor: horários vêm do servidor');
       await pg.click('[data-hora="10:30"]');
@@ -191,13 +198,16 @@ async function abrir(nav, url, opts) {
       await pg.click('[type="submit"]');
       await pg.waitForSelector('[data-erro]:not([hidden])');
       verificar((await pg.textContent('[data-erro]')).includes('acabou de ser ocupado'), 'dois pedidos no mesmo horário: "horário acabou de ser ocupado"');
+      verificar(pedidos.filter((p) => p.acao === 'agendar').pop().origem === 'Google · site', 'origem do pedido: visita veio do Google → "Google · site"');
       ocupar = false;
       await pg.waitForSelector('[data-hora]');
       await pg.click('[data-hora="15:00"]');
+      await pg.selectOption('[name="conheceu"]', 'Instagram');
       await pg.click('[type="submit"]');
       await pg.waitForSelector('[data-ok]:not([hidden])');
       const ult = pedidos.filter((p) => p.acao === 'agendar').pop();
       verificar(ult && ult.procedimento === 'microagulhamento' && ult.hora === '15:00' && ult.nome === 'Ana Servidor' && ult.email === 'ana@exemplo.com' && ult.aceite === true, 'pedido chega ao servidor com os dados');
+      verificar(ult.origem === 'Instagram · site (veio de Google)', 'origem: resposta "Como conheceu" vale mais, e guarda de onde veio a visita (' + ult.origem + ')');
       verificar((await pg.textContent('[data-ok]')).includes('Pedido recebido'), 'cliente vê "Pedido recebido"');
       // lista de espera no dia cheio
       await pg.fill('[name="nome"]', 'Bia Espera');

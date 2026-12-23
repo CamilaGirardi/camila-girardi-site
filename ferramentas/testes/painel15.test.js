@@ -183,10 +183,9 @@ const JPEG_BYTES = Buffer.from(JPEG.split(',')[1], 'base64');
     await sp.fill('[data-bib-busca]', 'harmonizacao');
     verificar((await sp.$$('.bib-cartao')).length === 1 && /1 conteúdo/.test(await sp.textContent('[data-bib-total]')), 'busca sem acento acha "Harmonização"');
     await sp.fill('[data-bib-busca]', '');
-    await sp.click('[data-ver="DReel12345"]');
-    await sp.waitForSelector('iframe[src="https://www.instagram.com/reel/DReel12345/embed/"]');
-    verificar(true, '"Assistir aqui" abre o reel do Instagram dentro do site');
-    verificar(await sp.getAttribute('a[href="https://www.instagram.com/p/CPost98765/"]', 'target') === '_blank', 'link "Abrir no Instagram"');
+    verificar(await sp.getAttribute('a.bib-midia[href="https://www.instagram.com/reel/DReel12345/"]', 'target') === '_blank', '"Assistir no Instagram": a capa do reel abre o Instagram em outra aba');
+    verificar(await sp.getAttribute('a.bib-midia[href="https://www.instagram.com/p/CPost98765/"]', 'rel') === 'noopener', '"Ver no Instagram": post abre em outra aba, com rel=noopener');
+    verificar(!(await sp.$('iframe')), 'nenhum iframe do Instagram (ele bloqueia a incorporação)');
     await conferir(sp, 'Biblioteca', 'computador');
     await sp.screenshot({ path: path.join(SAIDA, 'v118-site-biblioteca-computador.png'), fullPage: true });
     await sp.close();
@@ -201,7 +200,19 @@ const JPEG_BYTES = Buffer.from(JPEG.split(',')[1], 'base64');
     sp = await abrir(sc, '/antes-e-depois/');
     await sp.waitForSelector('.antes-depois img');
     const alt = await sp.$$eval('.antes-depois img', (is) => is.map((i) => i.alt + '|' + i.naturalWidth));
-    verificar(alt.length === 2 && alt[0].startsWith('Antes: Harmonização facial') && alt.every((a) => !a.endsWith('|0')), 'Antes e depois: par com descrição e imagens carregadas');
+    verificar(alt.length === 2 && alt.some((a) => a.startsWith('Antes: Harmonização facial')) && alt.some((a) => a.startsWith('Depois: Harmonização facial')) && alt.every((a) => !a.endsWith('|0')), 'Antes e depois: par com descrição e imagens carregadas');
+    { // comparador deslizante
+      const corte = () => sp.$eval('.comparar-antes', (i) => getComputedStyle(i).clipPath);
+      verificar(/50%/.test(await corte()), 'comparador começa na metade');
+      await sp.focus('[data-comparar]');
+      for (let i = 0; i < 20; i++) await sp.keyboard.press('ArrowRight');
+      verificar(/30%/.test(await corte()) && /70% antes/.test(await sp.getAttribute('[data-comparar]', 'aria-valuetext')), 'setas do teclado movem a barra (70% antes) e o leitor de tela é avisado');
+      const cx = await sp.$eval('.comparar', (c) => { const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+      await sp.mouse.click(cx.x + cx.w * 0.2, cx.y + cx.h / 2);
+      const v = Number(await sp.$eval('[data-comparar]', (i) => i.value));
+      verificar(v >= 15 && v <= 25, 'tocar/arrastar na foto move a barra até o ponto (' + v + '%)');
+      await sp.screenshot({ path: path.join(SAIDA, 'v123-site-comparador-computador.png') });
+    }
     verificar(!(await sp.textContent('main')).includes('Ana'), 'Antes e depois: sem o nome da cliente');
     await conferir(sp, 'Antes e depois', 'computador');
     await sp.screenshot({ path: path.join(SAIDA, 'v118-site-antes-depois-computador.png'), fullPage: true });
@@ -235,7 +246,7 @@ const JPEG_BYTES = Buffer.from(JPEG.split(',')[1], 'base64');
       sp = await abrir(scel, u);
       await espera(700);
       await conferir(sp, u, 'celular');
-      if (u === '/biblioteca/') { await sp.click('[data-ver="DReel12345"]'); await sp.waitForSelector('iframe'); verificar(await semRolagemLateral(sp), 'reel aberto no celular sem rolagem lateral'); await sp.screenshot({ path: path.join(SAIDA, 'v118-site-biblioteca-celular.png'), fullPage: true }); }
+      if (u === '/biblioteca/') { verificar(await semRolagemLateral(sp), 'biblioteca no celular sem rolagem lateral'); await sp.screenshot({ path: path.join(SAIDA, 'v118-site-biblioteca-celular.png'), fullPage: true }); }
       if (u === '/antes-e-depois/') await sp.screenshot({ path: path.join(SAIDA, 'v118-site-antes-depois-celular.png'), fullPage: true });
       if (u === '/sobre/') await sp.screenshot({ path: path.join(SAIDA, 'v118-site-sobre-celular.png'), fullPage: true });
       await sp.close();

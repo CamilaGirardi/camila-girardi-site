@@ -39,8 +39,18 @@
     ags.forEach(function (a) { if (a.status === 'Realizado' && (!primeira[a.clienteId] || a.data < primeira[a.clienteId])) primeira[a.clienteId] = a.data; });
     var atendidas = {}; real.forEach(function (a) { atendidas[a.clienteId] = 1; });
     var ids = Object.keys(atendidas), novas = ids.filter(function (id) { return primeira[id] >= ini; }), voltaram = ids.length - novas.length;
+    // origem gravada pelo site: "Instagram · site (veio de Google)" → "Instagram"
+    function origemDe(c) {
+      var o = String(c.origem || '');
+      if (c.indicadoPor || c.indicacao || /^Indicação/.test(o)) return 'Indicação';
+      if (/ · site/.test(o)) return o.split(' · ')[0] === 'Direto' ? 'Site (direto)' : o.split(' · ')[0];
+      if (o === 'site') return 'Site';
+      if (!o || o === 'painel' || o === 'importação') return 'Cadastrada no painel';
+      if (/^https?:/.test(o)) return 'Site';
+      return o;
+    }
     var origem = {};
-    novas.forEach(function (id) { var c = P.item('clientes', id) || {}; var o = c.indicadoPor || c.indicacao ? 'Indicação' : c.origem === 'site' ? 'Site' : c.origem === 'painel' || !c.origem ? 'Cadastrada no painel' : c.origem; origem[o] = (origem[o] || 0) + 1; });
+    novas.forEach(function (id) { var c = P.item('clientes', id) || {}; var o = origemDe(c); origem[o] = (origem[o] || 0) + 1; });
     var procs = {};
     real.forEach(function (a) { var p = procs[a.procedimento] = procs[a.procedimento] || { n: 0, v: 0 }; p.n++; p.v += Number(a.valor) || 0; });
     var orcs = P.lista('orcamentos').filter(function (o) { var d = String(o.criadoEm).slice(0, 10); return d >= ini && d <= fim; });

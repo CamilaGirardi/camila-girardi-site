@@ -7,7 +7,7 @@ const D = require('./dados');
 const T = require('./textos');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
-const VERSAO = '1.22';
+const VERSAO = '1.23';
 const { clinica: C } = D;
 const v = (s) => `${s}?v=${VERSAO}`;
 
@@ -33,11 +33,22 @@ const MENU = [
 
 const paginas = []; // { caminho, html, sitemap }
 
-function layout({ caminho, titulo, descricao, corpo, jsonld = [], noindex = false, scripts = [], migalhas = null, sitemap = true, ogTipo = 'website', prioridade = '0.6' }) {
+// Imagem de compartilhamento (WhatsApp, Facebook) própria de cada página: gerada por ferramentas/marca/gerar-og.js
+// a partir da lista que este gerador grava em ferramentas/site/og-paginas.json. Sem a imagem, vale a da marca.
+const OG_PAGINAS = [];
+// Perguntas frequentes em dados estruturados (o Google pode mostrar as respostas direto na busca)
+const faqLd = (pares) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: pares.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
+const ogArquivo = (caminho) => 'assets/img/og/' + caminho.replace(/\/$/, '').replace(/\//g, '--') + '.jpg';
+function layout({ caminho, titulo, tituloSeo, descricao, corpo, jsonld = [], noindex = false, scripts = [], migalhas = null, sitemap = true, ogTipo = 'website', prioridade = '0.6' }) {
+  let ogImagem = 'assets/img/og-image.jpg';
+  if (caminho && !noindex) {
+    OG_PAGINAS.push({ arquivo: ogArquivo(caminho), titulo, rotulo: migalhas && migalhas.length > 1 ? migalhas[migalhas.length - 2][0] : '' });
+    if (fs.existsSync(path.join(RAIZ, ogArquivo(caminho)))) ogImagem = ogArquivo(caminho);
+  }
   const profundidade = caminho === '' ? 0 : caminho.replace(/\/$/, '').split('/').length;
   const r = '../'.repeat(profundidade);
   const url = C.site + '/' + caminho;
-  const tituloCompleto = caminho === '' ? `${C.nome} | Enfermeira Esteta em Cascavel – PR` : `${titulo} | ${C.nomeCurto} Estética Avançada`;
+  const tituloCompleto = caminho === '' ? `${C.nome} | Enfermeira Esteta em Cascavel – PR` : `${tituloSeo || titulo} | ${C.nomeCurto} Estética Avançada`;
   const menuLink = (href) => (href.startsWith('#') ? (caminho === '' ? href : `${r}${href}`) : r + href);
   const atual = (href) => (!href.startsWith('#') && caminho.startsWith(href) ? ' aria-current="page"' : '');
   const itensMenu = MENU.map(([t, h]) => `<li><a href="${menuLink(h)}"${atual(h)}>${t}</a></li>`).join('');
@@ -67,7 +78,8 @@ ${noindex ? '<meta name="robots" content="noindex, nofollow">' : `<link rel="can
 <meta property="og:title" content="${esc(titulo || C.nome)}">
 <meta property="og:description" content="${esc(descricao)}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${C.site}/assets/img/og-image.jpg">
+<meta property="og:image" content="${C.site}/${ogImagem}">
+<meta property="og:image:alt" content="${esc(titulo || C.nome)} · ${esc(C.nome)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -223,7 +235,7 @@ function inicio() {
   const destaques = ['microagulhamento', 'toxina-botulinica-full-face', 'harmonizacao-facial', 'ultrassom-microfocado-facial', 'depilacao-a-laser', 'drenagem-linfatica'].map(proc);
   const corpo = `
 <section class="destaque estampa" aria-labelledby="t-inicio">
-  <img class="marca-fundo" src="marca/monograma-cobre.svg" alt="" width="383" height="372" data-parallax>
+  <img class="marca-fundo" src="marca/monograma-cobre.svg" alt="" width="383" height="372" fetchpriority="high" data-parallax>
   <div class="wrap">
     <div class="entrada">
       <p class="eyebrow">${esc(C.titulo)} · Cascavel – PR</p>
@@ -235,7 +247,7 @@ function inicio() {
     <div class="foto-arco">
       <picture>
         <source type="image/webp" srcset="assets/img/fotos/camila-retrato-420.webp 420w, assets/img/fotos/camila-retrato.webp 606w" sizes="(max-width: 860px) 90vw, 440px">
-        <img src="assets/img/fotos/camila-retrato.webp" width="606" height="816" alt="${esc(C.profissional)}, ${esc(C.titulo.toLowerCase())}" fetchpriority="high">
+        <img src="assets/img/fotos/camila-retrato.webp" width="606" height="816" alt="${esc(C.profissional)}, ${esc(C.titulo.toLowerCase())}">
       </picture>
     </div>
   </div>
@@ -354,7 +366,7 @@ function inicio() {
     ${blocoMapa()}
   </div>
 </section>`;
-  layout({ caminho: '', titulo: C.nome, descricao: `${C.profissional}, ${C.titulo.toLowerCase()} em Cascavel – PR (${C.conselho}). Gerenciamento de pele, injetáveis, tecnologias e corporais, com avaliação individual e hora marcada.`, corpo, jsonld: [jsonldNegocio], scripts: ['assets/js/horarios.js', 'assets/js/guia.js', 'assets/js/vitrine.js'], prioridade: '1.0' });
+  layout({ caminho: '', titulo: C.nome, descricao: `${C.profissional}, ${C.titulo.toLowerCase()} em Cascavel – PR (${C.conselho}). Gerenciamento de pele, injetáveis, tecnologias e corporais, com avaliação individual e hora marcada.`, corpo, jsonld: [jsonldNegocio, faqLd(D.faq.map((f) => [f.p, f.r]))], scripts: ['assets/js/horarios.js', 'assets/js/guia.js', 'assets/js/vitrine.js'], prioridade: '1.0' });
 }
 
 function blocoContato() {
@@ -435,13 +447,17 @@ function procedimentoPagina(p) {
   <div class="grade grade--bib" data-vitrine="biblioteca" data-modo="proc" data-proc="${p.slug}" data-limite="6"></div>
 </div></div>
 <div class="secao" style="padding-top:0"><div class="estreito conteudo">
+  ${(() => { const irmaos = D.procedimentos.filter((x) => x.cat === p.cat && x.slug !== p.slug && !x.avaliacao).slice(0, 6); return irmaos.length ? `<h2>Veja também</h2><p>${irmaos.map((x) => `<a href="${r}procedimentos/${x.slug}/">${esc(x.nome)}</a>`).join(' · ')}</p>` : ''; })()}
   ${termos.length ? `<h2>Termos relacionados</h2><p>${termos.map((t) => `<a href="${r}glossario/#${slugify(t.termo)}">${esc(t.termo)}</a>`).join(' · ')}</p>` : ''}
   <p class="pequeno suave" style="margin-top:32px">Os resultados variam de pessoa para pessoa. Este conteúdo é informativo e não substitui a avaliação presencial.</p>
 </div></div>`;
   layout({
-    caminho: `procedimentos/${p.slug}/`, titulo: p.nome, descricao: `${p.resumo} Com ${C.profissional}, ${C.titulo.toLowerCase()} em Cascavel – PR.`, corpo,
+    caminho: `procedimentos/${p.slug}/`, titulo: p.nome, tituloSeo: `${p.nome} em Cascavel – PR`, descricao: `${p.resumo} Com ${C.profissional}, ${C.titulo.toLowerCase()} em Cascavel – PR.`, corpo,
     migalhas: [['Procedimentos', 'procedimentos/'], [p.nome, `procedimentos/${p.slug}/`]],
-    jsonld: [{ '@context': 'https://schema.org', '@type': 'MedicalProcedure', name: p.nome, description: p.resumo, url: `${C.site}/procedimentos/${p.slug}/`, provider: { '@id': C.site + '/#clinica' } }],
+    jsonld: [{ '@context': 'https://schema.org', '@type': 'MedicalProcedure', name: p.nome, description: p.resumo, url: `${C.site}/procedimentos/${p.slug}/`, provider: { '@id': C.site + '/#clinica' } },
+      faqLd(p.avaliacao
+        ? [['A avaliação tem algum procedimento?', t.doi], ['Preciso fazer algum procedimento depois?', 'Não. Você sai com as indicações e os valores e decide com calma, sem compromisso.'], ['Posso voltar à rotina no mesmo dia?', t.rotina]]
+        : [['Dói?', t.doi], ['Quantas sessões são necessárias?', 'Depende de cada caso e é definido na avaliação, de acordo com a sua pele e o que você espera.'], ['Posso voltar à rotina no mesmo dia?', t.rotina]])],
     scripts: ['assets/js/vitrine.js'],
   });
   const pg = paginas[paginas.length - 1];
@@ -486,6 +502,7 @@ function agendarPagina() {
       <label class="campo"><span>Nome completo</span><input type="text" name="nome" autocomplete="name" maxlength="120" required></label>
       <label class="campo"><span>WhatsApp</span><input type="tel" name="telefone" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="(45) 9…" required></label>
       <label class="campo"><span>E-mail</span><input type="email" name="email" autocomplete="email" maxlength="120" required><small>Para enviar a confirmação e os lembretes.</small></label>
+      <label class="campo"><span>Como conheceu a Camila? (opcional)</span><select name="conheceu"><option value="">Escolha…</option><option>Instagram</option><option>Google</option><option>Indicação</option><option>WhatsApp</option><option>Passei em frente</option><option>Outro</option></select></label>
       <label class="campo"><span>Quem indicou? (opcional)</span><input type="text" name="indicacao" maxlength="80"></label>
     </div>
     <label class="campo" style="margin-top:16px"><span>Observação (opcional)</span><textarea name="observacao" maxlength="500" rows="3"></textarea></label>
@@ -584,7 +601,7 @@ function bibliotecaPagina() {
   <div class="bib-busca" data-bib-busca-campo hidden><label class="campo"><span>Buscar na biblioteca</span><input type="search" data-bib-busca placeholder="Ex.: toxina, manchas, sol"></label><span class="pequeno suave" data-bib-total aria-live="polite"></span></div>
   <div class="grade grade--bib" data-vitrine="biblioteca" data-modo="todos"></div>
   <p class="aviso-vazio" data-bib-vazio hidden>Em breve, os conteúdos do Instagram da Camila vão aparecer aqui. Enquanto isso, veja no <a href="https://www.instagram.com/${C.instagram}/" rel="noopener" target="_blank">@${C.instagram}</a>.</p>
-  <p class="pequeno suave" style="margin-top:24px">Para proteger a sua privacidade, o conteúdo do Instagram só carrega quando você toca em “Assistir aqui” ou “Ver aqui”.</p>
+  <p class="pequeno suave" style="margin-top:24px">Os vídeos e posts abrem no Instagram, em outra aba. Este site não carrega nada do Instagram enquanto você navega.</p>
 </div></div>
 <section class="secao secao--creme" aria-labelledby="t-artigos"><div class="wrap">
   <h2 id="t-artigos">Artigos</h2>
@@ -745,7 +762,8 @@ function privacidade() {
   <h2>Por quanto tempo guardamos</h2>
   <p>Os registros de atendimento e de saúde são guardados pelo prazo exigido pelas normas de saúde e do conselho profissional. Dados de contato de quem não chegou a ser atendida podem ser apagados a qualquer momento, a pedido, pela página <a href="../meus-dados/">Meus dados</a>. Dados financeiros seguem os prazos fiscais.</p>
   <h2>Cookies</h2>
-  <p>Este site não usa cookies de publicidade nem de estatística. O mapa do Google só é carregado se você tocar em “Mostrar mapa”, e os vídeos e posts do Instagram (na Biblioteca) só carregam se você tocar em “Assistir aqui” ou “Ver aqui”; a partir daí, valem as regras de privacidade do Google ou do Instagram.</p>
+  <p>Este site não usa cookies de publicidade nem de estatística. O mapa do Google só é carregado se você tocar em “Mostrar mapa”, e os vídeos e posts da Biblioteca abrem no próprio Instagram, em outra aba; a partir daí, valem as regras de privacidade do Google ou do Instagram.</p>
+  <p>Para saber quais canais trazem clientes, quando você envia um pedido de agendamento guardamos junto com ele de onde veio a visita (por exemplo: Google, Instagram ou WhatsApp) ou a sua resposta a “Como conheceu a Camila?”. Essa informação fica só na aba aberta do navegador até o envio, sem cookies, e não é usada para mais nada.</p>
   <h2>Seus direitos</h2>
   <p>Você pode pedir confirmação, cópia, correção, anonimização, portabilidade ou exclusão dos seus dados, e revogar consentimentos. Faça o pedido na página <a href="../meus-dados/">Meus dados</a>. Respondemos em até 15 dias. Alguns dados precisam ser mantidos por obrigação legal; nesses casos, explicamos o motivo.</p>
   <h2>Segurança</h2>
@@ -960,5 +978,6 @@ fs.writeFileSync(path.join(RAIZ, 'gestao/js/textos.js'), `// Gerado por ferramen
 window.CGTextos = ${JSON.stringify({ anamnese: Object.fromEntries(T.ANAMNESE.flatMap(([, l]) => l)), grupos: T.ANAMNESE.map(([g, l]) => [g, l.map(([k]) => k)]), termo: T.TERMO, termoImagem: T.TERMO_IMAGEM, contrato: T.CONTRATO }, null, 1)};
 `);
 require('../painel/paginas.js')(RAIZ, VERSAO);
+fs.writeFileSync(path.join(RAIZ, 'ferramentas/site/og-paginas.json'), JSON.stringify(OG_PAGINAS, null, 1) + '\n');
 fs.writeFileSync(path.join(RAIZ, 'ferramentas/site/paginas.json'), JSON.stringify(paginas.map((p) => p.caminho), null, 1) + '\n');
 console.log(`${paginas.length} páginas geradas (+404). Versão ${VERSAO}.`);

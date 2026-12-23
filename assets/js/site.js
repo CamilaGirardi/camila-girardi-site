@@ -3,6 +3,16 @@
   'use strict';
   var CG = window.CG || {};
 
+  // De onde veio a visita (Google, Instagram…), para o relatório do painel. Guardado só nesta aba
+  // (sessionStorage): sem cookies, sem identificar ninguém, e some quando a aba é fechada.
+  try {
+    if (!sessionStorage.getItem('cg-origem')) {
+      var q = new URLSearchParams(location.search), o = q.get('origem') || q.get('utm_source') || '';
+      if (!o && document.referrer) { try { var h = new URL(document.referrer).hostname; if (h !== location.hostname) o = h; } catch (e) { /* endereço estranho */ } }
+      sessionStorage.setItem('cg-origem', (o || 'direto').slice(0, 60));
+    }
+  } catch (e) { /* navegador sem sessionStorage */ }
+
   // Menu em gaveta
   var gaveta = document.getElementById('gaveta');
   var abrir = document.querySelector('[data-abrir-menu]');

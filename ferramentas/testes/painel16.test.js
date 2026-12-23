@@ -136,10 +136,7 @@ const JPEG_BYTES = Buffer.from(JPEG.split(',')[1], 'base64');
     const vb = await abrir(comp, '/biblioteca/');
     await vb.waitForSelector('.bib-midia--capa img.bib-capa');
     verificar(await vb.$eval('img.bib-capa', (i) => i.complete && i.naturalWidth > 0 && i.getAttribute('alt') === ''), 'site: cartão mostra a capa antes de tocar');
-    await vb.click('[data-ver]');
-    await vb.waitForSelector('[data-midia] iframe');
-    verificar(!(await vb.$('[data-midia] img.bib-capa')), 'ao tocar, a capa dá lugar ao vídeo');
-    verificar(await vb.getAttribute('.bib-alternativa a', 'href') === 'https://www.instagram.com/reel/DgxV35XxVZz/', 'embaixo do vídeo: "Não apareceu? Assistir no Instagram"');
+    verificar(await vb.getAttribute('a.bib-midia--capa', 'href') === 'https://www.instagram.com/reel/DgxV35XxVZz/' && /Assistir no Instagram/.test(await vb.textContent('a.bib-midia--capa')), 'capa com "Assistir no Instagram" leva direto ao reel');
     await vb.close();
 
     console.log('Site com os dados (servidor real simulado)');

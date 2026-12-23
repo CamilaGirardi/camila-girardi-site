@@ -80,6 +80,27 @@
     });
   });
 
+  // "Instagram · site": o que a pessoa respondeu (ou, sem resposta, de onde a visita veio) + que o pedido foi pelo site
+  function rotuloOrigem(o) {
+    o = String(o || '').toLowerCase();
+    if (!o || o === 'direto') return 'Direto';
+    if (/google/.test(o)) return 'Google';
+    if (/instagram/.test(o)) return 'Instagram';
+    if (/facebook|^fb|\.fb\./.test(o)) return 'Facebook';
+    if (/whatsapp|wa\.me/.test(o)) return 'WhatsApp';
+    if (/bing|yahoo|duckduckgo|ecosia/.test(o)) return 'Outra busca';
+    if (o === 'lista-de-espera') return 'Lista de espera';
+    if (o === 'vale-presente') return 'Vale-presente';
+    if (/^e-?mail/.test(o)) return 'E-mail';
+    return o.replace(/^www\./, '').slice(0, 40);
+  }
+  function origemPedido(resposta) {
+    var nav = 'direto';
+    try { nav = sessionStorage.getItem('cg-origem') || params.get('origem') || 'direto'; } catch (e) { nav = params.get('origem') || 'direto'; }
+    var r = String(resposta || '').trim();
+    return ((r || rotuloOrigem(nav)) + ' · site' + (r && rotuloOrigem(nav) !== r && rotuloOrigem(nav) !== 'Direto' ? ' (veio de ' + rotuloOrigem(nav) + ')' : '')).slice(0, 120);
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault(); mostrarErro(''); ok.hidden = true;
     var p = proc();
@@ -88,7 +109,7 @@
     var m = window.CGValidar(form); if (m) { mostrarErro(m); return; }
     var d = window.CGDados(form);
     if (d.empresa) { ok.hidden = false; ok.textContent = 'Pedido recebido.'; return; } // robô: finge que deu certo
-    var pedido = { acao: 'agendar', procedimento: p.id, data: estado.dia, hora: estado.hora, nome: d.nome, telefone: d.telefone, email: d.email, indicacao: d.indicacao, observacao: d.observacao, aceite: true, origem: params.get('origem') || document.referrer.slice(0, 120) };
+    var pedido = { acao: 'agendar', procedimento: p.id, data: estado.dia, hora: estado.hora, nome: d.nome, telefone: d.telefone, email: d.email, indicacao: d.indicacao, observacao: d.observacao, aceite: true, origem: origemPedido(d.conheceu) };
     var botao = form.querySelector('[type="submit"]'); botao.disabled = true; botao.textContent = 'Enviando…';
     window.CGEnviar(pedido).then(function (r) {
       botao.disabled = false; botao.textContent = 'Enviar pedido';

@@ -24,27 +24,15 @@
   function cartaoBib(i) {
     var link = 'https://www.instagram.com/' + (i.tipo === 'reel' ? 'reel' : 'p') + '/' + encodeURIComponent(i.codigo) + '/';
     return '<article class="bib-cartao" data-bib="' + esc(i.id) + '">' +
-      '<div class="bib-midia' + (i.capa ? ' bib-midia--capa' : '') + '" data-midia>' + (i.capa ? '<img class="bib-capa" src="' + esc(i.capa) + '" alt="" loading="lazy" width="400" height="500">' : '') + '<button type="button" class="bib-ver" data-ver="' + esc(i.codigo) + '" data-tipo="' + esc(i.tipo) + '" aria-label="' + (i.tipo === 'reel' ? 'Assistir aqui: ' : 'Ver aqui: ') + esc(i.titulo) + '">' +
-      (i.tipo === 'reel' ? ICONE_PLAY : ICONE_POST) + '<span>' + (i.tipo === 'reel' ? 'Assistir aqui' : 'Ver aqui') + '</span></button></div>' +
+      // o Instagram não deixa tocar o vídeo dentro de outros sites: a capa leva direto ao post, em outra aba
+      '<a class="bib-midia' + (i.capa ? ' bib-midia--capa' : '') + '" href="' + link + '" target="_blank" rel="noopener" aria-label="' + (i.tipo === 'reel' ? 'Assistir no Instagram: ' : 'Ver no Instagram: ') + esc(i.titulo) + ' (abre em outra aba)">' + (i.capa ? '<img class="bib-capa" src="' + esc(i.capa) + '" alt="" loading="lazy" width="400" height="500">' : '') + '<span class="bib-ver">' +
+      (i.tipo === 'reel' ? ICONE_PLAY : ICONE_POST) + '<span>' + (i.tipo === 'reel' ? 'Assistir no Instagram' : 'Ver no Instagram') + '</span></span></a>' +
       '<div class="bib-texto"><p class="bib-tema">' + esc(i.tema) + (i.tipo === 'reel' ? ' · Vídeo' : '') + '</p><h3>' + esc(i.titulo) + '</h3>' +
       (i.resumo ? '<p class="pequeno">' + esc(i.resumo) + '</p>' : '') +
       '<p class="pequeno suave bib-rodape">' + (i.data ? '<span>' + dataBR(i.data) + '</span>' : '') +
       (i.proc ? '<a href="' + raiz + 'procedimentos/' + esc(i.proc) + '/">' + esc(i.procNome || 'Ver procedimento') + '</a>' : '') +
-      '<a href="' + link + '" target="_blank" rel="noopener">Abrir no Instagram</a></p></div></article>';
+      '</p></div></article>';
   }
-  function abrirPost(b) {
-    var caixa = b.closest('[data-midia]'), tipo = b.getAttribute('data-tipo') === 'reel' ? 'reel' : 'p';
-    var f = document.createElement('iframe');
-    f.src = 'https://www.instagram.com/' + tipo + '/' + encodeURIComponent(b.getAttribute('data-ver')) + '/embed/';
-    f.title = 'Conteúdo do Instagram: ' + (b.getAttribute('aria-label') || '').replace(/^(Assistir aqui|Ver aqui): /, '');
-    f.loading = 'lazy'; f.setAttribute('allowfullscreen', ''); f.setAttribute('scrolling', 'no');
-    caixa.classList.add('aberta'); caixa.innerHTML = ''; caixa.appendChild(f);
-    // se o Instagram não deixar mostrar aqui, a pessoa abre direto no app
-    var alt = document.createElement('p'); alt.className = 'bib-alternativa pequeno';
-    alt.innerHTML = 'Não apareceu? <a href="https://www.instagram.com/' + tipo + '/' + encodeURIComponent(b.getAttribute('data-ver')) + '/" target="_blank" rel="noopener">' + (tipo === 'reel' ? 'Assistir no Instagram' : 'Ver no Instagram') + '</a>';
-    caixa.appendChild(alt); f.focus();
-  }
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ver]'); if (b) abrirPost(b); });
 
   function biblioteca(el, v) {
     var modo = el.getAttribute('data-modo') || 'todos', proc = el.getAttribute('data-proc'), lim = Number(el.getAttribute('data-limite')) || 0;
@@ -89,13 +77,26 @@
     if (!lista.length) { var vz = document.querySelector('[data-gal-vazio]'); if (vz && !proc && !lim) vz.hidden = false; return; }
     el.innerHTML = lista.map(function (g) {
       var nome = g.procNome || 'Procedimento';
-      return '<figure class="antes-depois"><div class="par">' +
-        '<div><img src="' + esc(g.antes) + '" alt="Antes: ' + esc(nome) + '" loading="lazy" width="500" height="500"><span class="rotulo">Antes</span></div>' +
-        '<div><img src="' + esc(g.depois) + '" alt="Depois: ' + esc(nome) + (g.legenda ? ', ' + esc(g.legenda) : '') + '" loading="lazy" width="500" height="500"><span class="rotulo">Depois</span></div></div>' +
-        '<figcaption>' + (g.proc && !proc ? '<a href="' + raiz + 'procedimentos/' + esc(g.proc) + '/">' + esc(nome) + '</a>' : '<b>' + esc(nome) + '</b>') + (g.legenda ? ' · ' + esc(g.legenda) : '') + '</figcaption></figure>';
+      // comparador: a foto "depois" fica embaixo e a "antes" por cima, cortada até a barra; a pessoa arrasta a barra
+      // (ou usa as setas do teclado: é um controle deslizante comum, que leitores de tela entendem)
+      return '<figure class="antes-depois"><div class="comparar" style="--pos:50%">' +
+        '<img class="comparar-depois" src="' + esc(g.depois) + '" alt="Depois: ' + esc(nome) + (g.legenda ? ', ' + esc(g.legenda) : '') + '" loading="lazy" width="500" height="500">' +
+        '<img class="comparar-antes" src="' + esc(g.antes) + '" alt="Antes: ' + esc(nome) + '" loading="lazy" width="500" height="500">' +
+        '<span class="rotulo rotulo--antes" aria-hidden="true">Antes</span><span class="rotulo rotulo--depois" aria-hidden="true">Depois</span>' +
+        '<span class="comparar-barra" aria-hidden="true"><span class="comparar-alca"></span></span>' +
+        '<input class="comparar-controle" type="range" min="0" max="100" value="50" step="1" aria-label="Comparar antes e depois: ' + esc(nome) + '" aria-valuetext="metade antes, metade depois" data-comparar>' +
+        '</div>' +
+        '<figcaption>' + (g.proc && !proc ? '<a href="' + raiz + 'procedimentos/' + esc(g.proc) + '/">' + esc(nome) + '</a>' : '<b>' + esc(nome) + '</b>') + (g.legenda ? ' · ' + esc(g.legenda) : '') + '<span class="suave pequeno"> · arraste para comparar</span></figcaption></figure>';
     }).join('');
     mostrarBloco(el);
   }
+
+  document.addEventListener('input', function (e) {
+    var c = e.target; if (!c.matches || !c.matches('[data-comparar]')) return;
+    var n = Number(c.value);
+    c.parentNode.style.setProperty('--pos', n + '%');
+    c.setAttribute('aria-valuetext', n <= 5 ? 'só o depois' : n >= 95 ? 'só o antes' : n + '% antes, ' + (100 - n) + '% depois');
+  });
 
   // ---- dados da Camila (painel › Site › Textos) que completam as frases prontas do site
   function linhas(t) { return String(t || '').split('\n').map(function (x) { return x.replace(/^[-•\s]+/, '').trim(); }).filter(function (x) { return x; }); }
