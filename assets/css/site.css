@@ -1,6 +1,6 @@
 /* Site público — usa as variáveis de marca.css. Celular primeiro. */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 90px; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 90px; scroll-padding-bottom: 110px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { margin: 0; background: var(--branco); color: var(--tinta); font: 400 16px/1.7 var(--fonte-texto); overflow-x: hidden; }
 img, svg, video, iframe { max-width: 100%; }
@@ -342,3 +342,22 @@ input:focus, select:focus, textarea:focus { outline: 3px solid var(--dourado); o
   .barra-visivel .whats--com-barra { display: none; }
 }
 @media (max-width: 859px) and (prefers-reduced-motion: reduce) { .barra-agendar { transition: none; } }
+
+/* Impressão e PDF (cuidados depois do procedimento): só o conteúdo, com a marca */
+.so-impressao { display: none; }
+@media print {
+  @page { margin: 16mm 14mm; }
+  body { background: #fff !important; color: #000; font-size: 11.5pt; }
+  .topo, .rodape, .migalhas, .pular, .whats, .barra-agendar, .barra-whats, .nao-imprimir, #gaveta, [data-vitrine-bloco] { display: none !important; }
+  .so-impressao { display: block !important; }
+  .impressao-topo { border-bottom: 2px solid #A57865; padding-bottom: 8px; margin-bottom: 14px; }
+  .impressao-topo img { width: 220px; height: auto; }
+  .impressao-topo p { margin: 6px 0 0; }
+  .cabecalho-pagina { display: none !important; }
+  .impressao-topo p { font-size: 15pt; }
+  .secao { padding: 0 !important; }
+  h2 { break-after: avoid; font-size: 14pt; margin-top: 14px; }
+  p { orphans: 3; widows: 3; }
+  a { color: #000; text-decoration: none; }
+  * { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
+}

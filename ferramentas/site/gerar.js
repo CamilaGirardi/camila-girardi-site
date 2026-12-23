@@ -7,7 +7,7 @@ const D = require('./dados');
 const T = require('./textos');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
-const VERSAO = '1.23';
+const VERSAO = '1.24';
 const { clinica: C } = D;
 const v = (s) => `${s}?v=${VERSAO}`;
 
@@ -707,13 +707,16 @@ function cuidadosIndex() {
 }
 function cuidadosPagina(p) {
   const corpo = `<div class="secao"><div class="estreito conteudo">
+  <div class="so-impressao impressao-topo"><img src="../../marca/logo-horizontal-cobre.svg" alt="${esc(C.nome)}" width="260" height="60"><p>Como cuidar da pele depois: <b>${esc(p.nome)}</b></p></div>
+  <p class="nao-imprimir"><button class="botao botao--contorno" type="button" data-imprimir>Salvar em PDF ou imprimir</button></p>
   <h2>Nas primeiras 24 horas</h2><p>${esc(T.textosDe(p).cuidados.h24)}</p>
   <h2>Nos dias seguintes</h2><p>${esc(T.textosDe(p).cuidados.dias)}</p>
   <h2>O que evitar</h2><p>${esc(T.textosDe(p).cuidados.evitar)}</p>
   <h2>Quando falar com a Camila</h2><p>${esc(T.textosDe(p).cuidados.sinais)} Em caso de urgência, procure também um serviço de saúde.</p>
   <p class="pequeno suave">Estas são orientações gerais. Se a Camila passou alguma orientação diferente para você, siga a dela.</p>
-  <p><a class="botao" href="${waLink(`Olá, Camila! Fiz ${p.nome} e tenho uma dúvida sobre os cuidados.`)}" rel="noopener" target="_blank">Tirar dúvida pelo WhatsApp</a></p>
-  <p class="pequeno"><a href="../../procedimentos/${p.slug}/">Sobre o procedimento ${esc(p.nome)} →</a></p>
+  <p class="nao-imprimir"><a class="botao" href="${waLink(`Olá, Camila! Fiz ${p.nome} e tenho uma dúvida sobre os cuidados.`)}" rel="noopener" target="_blank">Tirar dúvida pelo WhatsApp</a></p>
+  <p class="pequeno nao-imprimir"><a href="../../procedimentos/${p.slug}/">Sobre o procedimento ${esc(p.nome)} →</a></p>
+  <p class="so-impressao pequeno">${esc(C.nome)} · ${esc(C.profissional)}, ${esc(C.titulo.toLowerCase())} · ${esc(C.conselho)}<br>WhatsApp ${esc(C.whatsappTexto)} · ${C.site.replace('https://', '')}</p>
 </div></div>`;
   layout({ caminho: `cuidados/${p.slug}/`, titulo: `Cuidados depois: ${p.nome}`, descricao: `Como cuidar da pele depois de ${p.nome}: orientações da ${C.profissional}.`, corpo, migalhas: [['Cuidados depois', 'cuidados/'], [p.nome, `cuidados/${p.slug}/`]], prioridade: '0.4' });
   const pg = paginas[paginas.length - 1];
@@ -845,6 +848,7 @@ function pesquisa() {
     <div class="nota" role="radiogroup" aria-label="Nota de 0 a 10">${Array.from({ length: 11 }, (_, i) => `<label><input type="radio" name="nota" value="${i}" required><span>${i}</span><span class="visually-hidden"> ponto${i === 1 ? '' : 's'}</span></label>`).join('')}</div>
     <div class="duas-colunas pequeno suave" style="margin-top:6px"><span>0 = nada provável</span><span style="text-align:right">10 = com certeza</span></div>
     <label class="campo" style="margin-top:16px"><span>Quer contar mais? (opcional)</span><textarea name="comentario" maxlength="800" rows="4"></textarea></label>
+    <label class="marcar" style="margin-top:12px"><input type="checkbox" name="autorizaPublicar" value="Sim"><span>Autorizo publicar o meu comentário no site da Camila, só com o meu primeiro nome e a inicial do sobrenome. (opcional)</span></label>
   </fieldset>
   <div class="caixa caixa--erro" data-erro role="alert" hidden></div>
   <button class="botao" type="submit">Enviar</button>
@@ -887,6 +891,39 @@ function acaoPagina() {
   layout({ caminho: 'acao/', titulo: 'Confirmar', descricao: 'Confirmação de agendamento, presença ou pagamento pelo link do e-mail.', corpo, noindex: true, sitemap: false, migalhas: [['Confirmar', 'acao/']], scripts: ['assets/js/acao.js'] });
   const pg = paginas[paginas.length - 1];
   pg.html = comCabecalho(pg.html, cab('Agendamento', 'Só falta um toque', 'Confira abaixo e toque no botão para concluir.'));
+}
+
+// ---------------------------------------------------------------- sem internet (service worker do site)
+// Páginas já visitadas abrem sem internet; as outras mostram esta página, com o WhatsApp.
+function semInternet() {
+  layout({
+    caminho: '', titulo: 'Sem internet', descricao: 'Você está sem internet.', noindex: true, sitemap: false,
+    corpo: `<section class="secao estampa"><div class="estreito centro"><img src="marca/monograma-cobre.svg" alt="" width="120" height="117" style="margin:0 auto 24px;width:120px"><p class="eyebrow">Sem conexão</p><h1>Parece que você está sem internet</h1><p class="lead">Esta página ainda não foi aberta neste aparelho, então não dá para mostrá-la agora. As páginas que você já visitou continuam abrindo.</p><p>Quando a conexão voltar, é só tocar em “Tentar de novo”. Se preferir, fale com a Camila pelo WhatsApp (abre quando houver sinal).</p><div class="acoes" style="justify-content:center"><button class="botao" type="button" onclick="location.reload()">Tentar de novo</button><a class="botao botao--contorno" href="https://wa.me/${C.whatsapp}">WhatsApp</a></div></div></section>`,
+  });
+  const pg = paginas.pop();
+  fs.writeFileSync(path.join(RAIZ, 'sem-internet.html'), pg.html.replace(/<link rel="canonical"[^>]*>\n/, '').replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="/">'));
+  const essenciais = ['sem-internet.html', 'assets/css/marca.css', 'assets/css/site.css', 'assets/js/config.js', 'assets/js/site.js', 'marca/monograma-cobre.svg', 'marca/logo-horizontal-cobre.svg', 'favicon.svg',
+    'assets/fontes/cormorant-garamond-latin-500-normal.woff2', 'assets/fontes/montserrat-latin-400-normal.woff2'].map((a) => (/\.(css|js)$/.test(a) ? v(a) : a));
+  fs.writeFileSync(path.join(RAIZ, 'sw.js'), `// Service worker do site ${VERSAO} (gerado por ferramentas/site/gerar.js). Não mexe no painel (/gestao/) nem no servidor.
+const CACHE = 'cgs-${VERSAO}';
+const ESSENCIAIS = ${JSON.stringify(essenciais)};
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ESSENCIAIS)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('cgs-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== 'GET' || u.origin !== self.location.origin || u.pathname.includes('/gestao/')) return;
+  if (r.mode === 'navigate') {
+    // página: tenta a internet primeiro (sempre a versão nova); sem internet, a cópia guardada ou o aviso
+    e.respondWith(fetch(r).then((res) => { if (res.ok) { const c2 = res.clone(); caches.open(CACHE).then((c) => c.put(u.pathname, c2)); } return res; })
+      .catch(() => caches.match(u.pathname).then((m) => m || caches.match('sem-internet.html'))));
+    return;
+  }
+  if (!(u.search.includes('v=') || /\.(woff2|svg|png|jpg|webp|ico)$/.test(u.pathname))) return;
+  e.respondWith(caches.match(r).then((m) => m || fetch(r).then((res) => { if (res.ok) { const c2 = res.clone(); caches.open(CACHE).then((c) => c.put(r, c2)); } return res; })));
+});
+`);
 }
 
 // ---------------------------------------------------------------- 404
@@ -964,6 +1001,7 @@ pesquisa();
 acaoPagina();
 meuHorario();
 pagina404();
+semInternet();
 configJS();
 
 for (const p of paginas) {

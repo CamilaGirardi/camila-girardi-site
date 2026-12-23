@@ -29,6 +29,7 @@
       else cfg = r.config;
       if (area && area.isConnected && aba === a) desenhar();
     });
+    if (a === 'textos') P.chamar('sugestoesDepoimento').then(function (r) { sugs = r.ok ? r.sugestoes : []; if (area && area.isConnected && aba === 'textos' && cfg) { var box = area.querySelector('[data-sugestoes]'); if (box) box.outerHTML = blocoSugestoes(); } });
   }
 
   // ------------------------------------------------------------ biblioteca
@@ -160,6 +161,17 @@
   };
 
   // ------------------------------------------------------------ textos
+  // avaliações que chegaram pela pesquisa de satisfação (nota 9 ou 10, com autorização da cliente)
+  var sugs = [];
+  function blocoSugestoes() {
+    if (!sugs.length) return '<div data-sugestoes></div>';
+    return '<div data-sugestoes class="caixa caixa--info" style="margin:0 0 14px"><b>Sugestões da pesquisa de satisfação</b>' +
+      '<p class="pequeno" style="margin:4px 0 8px">Clientes que deram nota 9 ou 10 e autorizaram publicar o comentário. Escolha as que quer no site.</p>' +
+      sugs.map(function (x) {
+        return '<div class="sugestao" data-sugestao="' + esc(x.id) + '"><p style="margin:0">“' + esc(x.texto) + '”</p><p class="pequeno suave" style="margin:2px 0 6px">' + esc(x.nome) + ' · nota ' + x.nota + ' · ' + P.brCurta(x.quando) + '</p>' +
+          '<div class="botoes" style="margin:0 0 10px"><button type="button" class="bt bt--pequeno" data-usar-sugestao="' + esc(x.id) + '">Usar no site</button><button type="button" class="bt bt--link bt--pequeno" data-dispensar-sugestao="' + esc(x.id) + '">Dispensar</button></div></div>';
+      }).join('') + '</div>';
+  }
   function depoimentos() { try { var d = JSON.parse(valorCfg('depoimentos') || '[]'); return Array.isArray(d) ? d : []; } catch (e) { return []; } }
   function linhaDep(d, n) {
     return '<fieldset class="cartao" data-dep style="margin:0 0 10px;padding:12px"><legend class="pequeno suave">Avaliação ' + n + '</legend>' +
@@ -278,7 +290,7 @@
       '<p class="pequeno suave">Opcional. Se quiser escrever a sua apresentação do seu jeito, use o campo abaixo: ela substitui a apresentação montada com os seus dados. Vazio: vale a montada.</p>' +
       '<label class="campo"><span>Apresentação escrita por você (opcional)</span><textarea name="sobreTexto" maxlength="3000" rows="7">' + esc(valorCfg('sobreTexto')) + '</textarea></label>' +
       '<label class="campo"><span>Formação e cursos (um por linha; vazio: usa a graduação e as especializações acima)</span><textarea name="sobreFormacao" maxlength="3000" rows="5" placeholder="Enfermagem — Universidade, ano&#10;Pós-graduação em Estética Avançada — Instituição, ano">' + esc(valorCfg('sobreFormacao')) + '</textarea></label>' +
-      '<h2 style="margin-top:20px">Avaliações das clientes</h2>' +
+      '<h2 style="margin-top:20px">Avaliações das clientes</h2>' + blocoSugestoes() +
       '<p class="pequeno suave">Copie avaliações reais (do Google ou do WhatsApp) <strong>com a autorização da cliente</strong>. Use só o primeiro nome e a inicial. Até 8.</p>' +
       '<div data-deps>' + deps.map(function (d, i) { return linhaDep(d, i + 1); }).join('') + '</div>' +
       '<p><button type="button" class="bt bt--contorno bt--pequeno" data-mais-dep' + (deps.length >= 8 ? ' disabled' : '') + '>+ Adicionar avaliação</button></p>' +
@@ -338,6 +350,20 @@
         if (n >= 8) return;
         box.insertAdjacentHTML('beforeend', linhaDep({}, n + 1)); box.lastChild.querySelector('textarea').focus();
         if (n + 1 >= 8) b.disabled = true;
+      } else if (b.hasAttribute('data-usar-sugestao') || b.hasAttribute('data-dispensar-sugestao')) {
+        var usar = b.hasAttribute('data-usar-sugestao'), sid = b.getAttribute(usar ? 'data-usar-sugestao' : 'data-dispensar-sugestao'), sg = sugs.filter(function (x) { return x.id === sid; })[0];
+        if (!sg) return;
+        var caixaDeps = area.querySelector('[data-deps]'), qtd = caixaDeps.querySelectorAll('[data-dep]').length;
+        if (usar && qtd >= 8) { P.aviso('Já são 8 avaliações. Tire uma antes de adicionar outra.', { erro: true }); return; }
+        P.chamar('dispensarSugestao', { id: sid, publicada: usar }).then(function (r) {
+          if (!r.ok) { P.aviso(msgErro(r), { erro: true }); return; }
+          sugs = sugs.filter(function (x) { return x.id !== sid; });
+          area.querySelector('[data-sugestoes]').outerHTML = blocoSugestoes();
+          if (usar) {
+            caixaDeps.insertAdjacentHTML('beforeend', linhaDep({ texto: sg.texto, nome: sg.nome }, qtd + 1));
+            P.aviso('Avaliação adicionada. Confira e toque em Salvar.');
+          } else P.aviso('Sugestão dispensada.');
+        });
       } else if (b.hasAttribute('data-tirar-dep')) { b.closest('[data-dep]').remove(); var mais = area.querySelector('[data-mais-dep]'); if (mais) mais.disabled = false; }
     });
     area.addEventListener('change', function (e) {

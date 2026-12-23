@@ -130,7 +130,10 @@
       } else if (r.erro === 'limite') {
         mostrarErro('Recebemos muitos pedidos deste contato agora. Tente mais tarde ou fale pelo WhatsApp.');
       } else {
-        mostrarErro('Não foi possível enviar agora. Confira a internet e tente de novo, ou fale pelo WhatsApp.');
+        // sem internet (ou servidor fora): o pedido não se perde, vai pronto para o WhatsApp
+        var txt = 'Olá, Camila! Gostaria de agendar:\n• ' + p.nome + '\n• ' + H.rotuloDia(estado.dia, true) + ' às ' + estado.hora + '\nNome: ' + d.nome + '\nWhatsApp: ' + d.telefone + '\nE-mail: ' + d.email + (d.observacao ? '\nObs.: ' + d.observacao : '');
+        mostrarErro((navigator.onLine === false ? 'Você está sem internet. ' : 'Não foi possível enviar agora. ') + 'Tente de novo quando a conexão voltar, ou mande o pedido pelo WhatsApp:');
+        erro.insertAdjacentHTML('beforeend', ' <a class="botao" data-whats-pedido style="margin-top:10px" target="_blank" rel="noopener" href="' + window.CGWhats(txt) + '">Enviar pedido pelo WhatsApp</a>');
       }
     });
   });

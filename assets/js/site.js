@@ -3,6 +3,16 @@
   'use strict';
   var CG = window.CG || {};
 
+  // "Salvar em PDF ou imprimir" (páginas de cuidados): o navegador oferece salvar como PDF
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-imprimir]')) window.print(); });
+
+  // Sem internet: as páginas já visitadas continuam abrindo (service worker do site, só no endereço oficial)
+  try {
+    if ('serviceWorker' in navigator && (location.hostname === 'esteticacamilagirardi.com.br' || localStorage.getItem('cg-sw-teste'))) {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () { /* sem problema: o site funciona igual */ }); });
+    }
+  } catch (e) { /* navegador antigo */ }
+
   // De onde veio a visita (Google, Instagram…), para o relatório do painel. Guardado só nesta aba
   // (sessionStorage): sem cookies, sem identificar ninguém, e some quando a aba é fechada.
   try {

@@ -33,8 +33,9 @@
     ['Sentimos sua falta (enviada por você, em Relacionamento)', [], 'msgSumida'],
     ['Avisos de estoque para você', ['estoqueAvisos'], ''],
     ['Resumo do dia para você (às 8h, com a agenda, tarefas e contas do dia)', ['resumoDiario'], ''],
+    ['Resumo do mês para você (dia 1º: atendimentos, faturamento, clientes novas e de onde vieram)', ['resumoMes'], ''],
   ];
-  var LIGA = { lembrete72h: '3 dias antes', lembrete24h: '1 dia antes', lembreteDia: 'No dia (de manhã)', posAtendimento: 'Ligado', pesquisa: 'Ligada', aniversario: 'Ligado', retorno: 'Ligado', estoqueAvisos: 'Ligado', resumoDiario: 'Ligado',
+  var LIGA = { lembrete72h: '3 dias antes', lembrete24h: '1 dia antes', lembreteDia: 'No dia (de manhã)', posAtendimento: 'Ligado', pesquisa: 'Ligada', aniversario: 'Ligado', retorno: 'Ligado', estoqueAvisos: 'Ligado', resumoDiario: 'Ligado', resumoMes: 'Ligado',
     backupDiario: 'Cópia diária da planilha no Google Drive (guarda as 30 últimas)', agendaGoogle: 'Copiar os atendimentos para a minha agenda Google',
     agendaBloqueia: 'Meus compromissos da agenda Google bloqueiam os horários do site' };
 

@@ -40,6 +40,19 @@ async function pegar(url, tentativas = 3) {
     if (!j.ok) throw new Error('resposta sem ok');
     console.log('     versão do servidor: ' + j.versao);
   });
+  // rotinas internas: cópia de segurança, rotina de hora em hora, erros das rotinas
+  const EXPLICA = {
+    'rotina-parada': 'a rotina de hora em hora não roda há mais de 3 horas (lembretes, pesquisas e cópia param)',
+    'erro-rotina': 'a rotina de hora em hora deu erro',
+    'copia-atrasada': 'a cópia de segurança da planilha não é feita há mais de 2 dias',
+    'erro-backup': 'a cópia de segurança deu erro', 'erro-agenda': 'a agenda Google deu erro',
+    'erro-resumo': 'o resumo do dia deu erro', 'erro-limpeza': 'a limpeza de dados antigos deu erro', 'erro-resumomes': 'o resumo do mês deu erro',
+  };
+  await checar('rotinas do sistema (cópia, lembretes, erros)', async () => {
+    const j = JSON.parse(await pegar(SERVIDOR + '?acao=ping&saude=1'));
+    if (!j.saude) throw new Error('o servidor não informou a saúde (versão antiga?)');
+    if (j.saude !== 'ok') throw new Error(j.avisos.map((a) => EXPLICA[a] || a).join('; ') + '. Abra o painel › Configurações › Sistema.');
+  });
   await checar('preços (servidor lendo a planilha)', async () => {
     const j = JSON.parse(await pegar(SERVIDOR + '?acao=precos'));
     if (!j || j.ok === false) throw new Error('servidor não devolveu os preços');
